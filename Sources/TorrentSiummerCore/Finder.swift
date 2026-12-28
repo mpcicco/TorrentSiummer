@@ -18,7 +18,7 @@ public enum FinderError: LocalizedError {
     case offline, notReady
     public var errorDescription: String? {
         self == .offline ? "Nessuna fonte ha risposto. Controlla la connessione e riprova."
-            : "Manca qualcosa per cercare. Apri “Configurazione” dall'icona di Scova nella barra dei menu."
+            : "Manca qualcosa per cercare. Apri “Configurazione” dall'icona di TorrentSiummer nella barra dei menu."
     }
 }
 

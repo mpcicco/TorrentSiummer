@@ -4,7 +4,7 @@ public enum Paths {
     static let home = FileManager.default.homeDirectoryForCurrentUser
     public static let nova = home.appending(path: "Library/Application Support/qBittorrent/nova3")
     public static let data: URL = {
-        let u = home.appending(path: "Library/Application Support/Scova")
+        let u = home.appending(path: "Library/Application Support/TorrentSiummer")
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
         return u
     }()

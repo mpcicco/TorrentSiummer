@@ -1,7 +1,7 @@
 import AppKit
-import ScovaCore
+import TorrentSiummerCore
 
-// `Scova --cerca "the bear s2" [--qualita] [--scarica]` fa tutto da terminale, senza finestra.
+// `TorrentSiummer --cerca "the bear s2" [--qualita] [--scarica]` fa tutto da terminale, senza finestra.
 let args = CommandLine.arguments
 if let i = args.firstIndex(of: "--cerca"), i + 1 < args.count {
     let q = Query(args[i + 1]), mode: Mode = args.contains("--qualita") ? .quality : .speed

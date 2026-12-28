@@ -1,7 +1,7 @@
 import AppKit
 import Foundation
 
-/// Quello che serve sul Mac perché Scova funzioni, controllato ogni volta da capo.
+/// Quello che serve sul Mac perché TorrentSiummer funzioni, controllato ogni volta da capo.
 public struct Setup: Sendable, Equatable {
     public var qBittorrent: Bool, searchEngine: Bool, python: Bool, plugins: Int
     public var ready: Bool { qBittorrent && searchEngine && python && plugins > 0 }

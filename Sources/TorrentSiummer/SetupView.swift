@@ -1,6 +1,6 @@
 import AppKit
 import Combine
-import ScovaCore
+import TorrentSiummerCore
 import SwiftUI
 
 /// Guida alla configurazione: controlla cosa manca e dice come rimediare.
@@ -15,7 +15,7 @@ struct SetupView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Configura Scova").font(.title.bold())
+                Text("Configura TorrentSiummer").font(.title.bold())
                 Text(s.ready ? "È tutto pronto." : "Completa i passaggi con il cerchio vuoto: si aggiornano da soli.").foregroundStyle(.secondary)
             }
             step(1, s.qBittorrent, "qBittorrent", s.qBittorrent ? "Installato." : "Scaricalo, trascinalo in Applicazioni e aprilo una volta.") {
@@ -33,7 +33,7 @@ struct SetupView: View {
             Divider()
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Scorciatoia per aprire Scova").fontWeight(.medium)
+                    Text("Scorciatoia per aprire TorrentSiummer").fontWeight(.medium)
                     Text(hotKey.failed ? "Già usata da un'altra app: scegline un'altra." : "Funziona da qualsiasi app.").font(.callout).foregroundStyle(hotKey.failed ? Color.orange : .secondary)
                 }
                 Spacer()
@@ -44,7 +44,7 @@ struct SetupView: View {
                 if testing { ProgressView().controlSize(.small) }
                 if let test { Text(test).font(.callout).foregroundStyle(.secondary) }
                 Spacer()
-                Button("Inizia a usare Scova", action: done).keyboardShortcut(.defaultAction).disabled(!s.ready || hotKey.recording)
+                Button("Inizia a usare TorrentSiummer", action: done).keyboardShortcut(.defaultAction).disabled(!s.ready || hotKey.recording)
             }
         }
         .padding(24).frame(width: 560)

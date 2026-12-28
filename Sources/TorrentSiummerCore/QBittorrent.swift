@@ -5,7 +5,7 @@ public enum QBittorrent {
     /// Ovunque sia installato.
     public static var app: URL? { NSWorkspace.shared.urlForApplication(withBundleIdentifier: "org.qbittorrent.qBittorrent") }
     /// Solo per le prove: profilo e cartella separati da quelli veri.
-    static let testProfile = ProcessInfo.processInfo.environment["SCOVA_QBT_PROFILE"]
+    static let testProfile = ProcessInfo.processInfo.environment["SIUMMER_QBT_PROFILE"]
 
     public static var saveFolder: URL {
         if let p = testProfile { return URL(fileURLWithPath: p).appending(path: "download") }
@@ -13,7 +13,7 @@ public enum QBittorrent {
     }
 
     public static func freeSpace() -> Int64 {
-        if testProfile != nil, let f = ProcessInfo.processInfo.environment["SCOVA_FREE"].flatMap({ Int64($0) }) { return f }
+        if testProfile != nil, let f = ProcessInfo.processInfo.environment["SIUMMER_FREE"].flatMap({ Int64($0) }) { return f }
         var u = saveFolder
         while !FileManager.default.fileExists(atPath: u.path), u.path != "/" { u.deleteLastPathComponent() }
         return ((try? FileManager.default.attributesOfFileSystem(forPath: u.path))?[.systemFreeSize] as? NSNumber)?.int64Value ?? .max
@@ -63,7 +63,7 @@ public enum QBittorrent {
         try? text.write(to: configFile, atomically: true, encoding: .utf8)
     }
 
-    /// Rimette la scelta dell'utente. Da chiamare quando qBittorrent si chiude e all'avvio di Scova.
+    /// Rimette la scelta dell'utente. Da chiamare quando qBittorrent si chiude e all'avvio di TorrentSiummer.
     public static func restoreWindowState() {
         guard let old = UserDefaults.standard.string(forKey: savedKey), !isRunning(),
               let ini = try? String(contentsOf: configFile, encoding: .utf8) else { return }

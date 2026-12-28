@@ -1,44 +1,41 @@
-# Scova
+<h1 align="center">TorrentSiummer</h1>
 
-**Scrivi il titolo di un film o di una serie, premi Invio, e il torrent giusto parte da solo in qBittorrent.**
+<p align="center"><b>Dici cosa vuoi vedere. Il torrent migliore lo trova lui.</b></p>
 
-Scova è una piccola app per Mac che sta nella barra dei menu. Cerca con i plugin di ricerca del tuo qBittorrent, confronta i risultati, scarta quelli scadenti e avvia il download del migliore. Non devi più scorrere elenchi di torrent.
+<p align="center"><img src="docs/esempio.jpg" width="800" alt="Cerchi “nosferatu 1922”, premi Invio e pochi secondi dopo il film è in download, in 1080p"></p>
 
-Non servono account, abbonamenti o chiavi, e **non usa l'intelligenza artificiale**: la scelta segue regole fisse, scritte nel codice.
+<p align="center">
+<a href="#installazione"><b>Installalo</b></a> · <a href="#cosa-puoi-scrivere"><b>Cosa puoi scrivere</b></a> · <a href="#se-qualcosa-non-va"><b>Aiuto</b></a>
+</p>
 
-## Cosa serve
+Basta scorrere cinquanta risultati per capire quale non è un falso, quanti seed ha e se si vede bene. TorrentSiummer cerca con i plugin del tuo qBittorrent, confronta tutto e avvia il download giusto.
 
-- Un Mac con **macOS 14 (Sonoma) o successivo**, Apple Silicon o Intel. Non funziona su Windows e Linux.
-- [**qBittorrent**](https://www.qbittorrent.org/download).
+- ⚡️ **Sempre a portata di tasti.** Una scorciatoia lo apre sopra qualsiasi app.
+- 🏆 **Sceglie bene.** 4K se c'è, mai sotto il 1080p, niente riprese dal cinema né falsi.
+- 📺 **Capisce le serie.** `titolo s2` e scarica la stagione intera.
+- 🔔 **Ti avvisa.** Non è ancora uscito in buona qualità? Continua a controllare lui.
+- 🤫 **Non disturba.** qBittorrent parte minimizzato e tu continui a fare altro.
 
-Al resto pensa la guida che si apre al primo avvio.
+Gratis, senza account e senza abbonamenti.
 
 ## Installazione
 
-### 1. Installa Scova
+Servono un **Mac con macOS 14 o successivo** e [**qBittorrent**](https://www.qbittorrent.org/download). Non funziona su Windows e Linux.
 
-Apri l'app **Terminale** (⌘ Spazio, scrivi "Terminale", Invio), incolla questa riga e premi Invio:
+**1.** Apri l'app **Terminale** (⌘ Spazio, scrivi "Terminale", Invio), incolla questa riga e premi Invio:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/mpcicco/Scova/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/mpcicco/TorrentSiummer/main/install.sh | bash
 ```
 
-Scarica l'app, la mette in Applicazioni e la apre. Non chiede password. Se vuoi, prima puoi leggere [cosa fa lo script](install.sh).
+**2.** Si apre la guida: controlla cosa manca e ti dice come rimediare. I passaggi si spuntano da soli.
+
+<p align="center"><img src="docs/configurazione.png" width="520" alt="La finestra di configurazione, con i passaggi completati e quelli da fare"></p>
+
+**3.** Premi **Inizia a usare TorrentSiummer**. Da ora si apre con **⌃⌥⌘ S** (Control + Opzione + Comando + S).
 
 <details>
-<summary>Preferisci non usare il Terminale?</summary>
-
-1. Scarica [Scova.zip](https://github.com/mpcicco/Scova/releases/latest/download/Scova.zip) e aprilo con un doppio clic.
-2. Trascina **Scova** nella cartella Applicazioni e aprila. macOS la blocca, perché l'app non è registrata presso Apple (richiede un abbonamento a pagamento): chiudi l'avviso.
-3. Vai in **Impostazioni di Sistema → Privacy e sicurezza**, scorri in basso e premi **Apri comunque** accanto a Scova. Serve solo la prima volta.
-
-</details>
-
-### 2. Segui la guida
-
-Al primo avvio Scova controlla cosa manca e ti dice come rimediare. I passaggi si spuntano da soli man mano che li completi.
-
-<img src="docs/configurazione.png" width="560" alt="La finestra di configurazione, con i passaggi completati e quelli da fare">
+<summary><b>I passaggi della guida, spiegati</b></summary>
 
 | Passaggio | Cosa fare se manca |
 |---|---|
@@ -47,37 +44,29 @@ Al primo avvio Scova controlla cosa manca e ti dice come rimediare. I passaggi s
 | **Motore di ricerca** | In qBittorrent: menu *Visualizza → Motore di ricerca* (in inglese *View → Search Engine*). |
 | **Plugin di ricerca** | In qBittorrent, scheda *Ricerca*: *Estensioni ricerca…* in basso a destra, poi *Verifica aggiornamenti* (in inglese *Search plugins… → Check for updates*). Installa i plugin ufficiali. |
 
-Alla fine premi **Prova le fonti** per controllare che la ricerca risponda, poi **Inizia a usare Scova**.
+</details>
 
-## Come si usa
+<details>
+<summary><b>Installarlo senza Terminale</b></summary>
 
-1. Premi **⌃⌥⌘ S** (Control + Opzione + Comando + S) da qualsiasi app, oppure clicca la lente nella barra dei menu e scegli *Apri Scova*.
-2. Scrivi il titolo e controlla che quello evidenziato sia giusto.
-3. Premi **Invio**. Se qBittorrent è chiuso, Scova lo avvia minimizzato, senza disturbarti.
+1. Scarica [TorrentSiummer.zip](https://github.com/mpcicco/TorrentSiummer/releases/latest/download/TorrentSiummer.zip) e aprilo con un doppio clic.
+2. Trascina **TorrentSiummer** nella cartella Applicazioni e aprilo. macOS lo blocca, perché non è registrato presso Apple (richiede un abbonamento a pagamento): chiudi l'avviso.
+3. Vai in **Impostazioni di Sistema → Privacy e sicurezza**, scorri in basso e premi **Apri comunque**. Serve solo la prima volta.
 
-La scorciatoia si cambia dall'icona nella barra dei menu → *Configurazione…*.
+</details>
 
-### Cosa puoi scrivere
+## Cosa puoi scrivere
 
 | Scrivi | Ottieni |
 |---|---|
 | `nosferatu 1922` | Il film di quell'anno |
-| `titolo ita` | La versione in italiano (senza indicazioni: lingua originale) |
+| `titolo ita` | La versione in italiano (altrimenti: lingua originale) |
 | `titolo s2` | La stagione 2 |
 | `titolo s1-3` | Le stagioni da 1 a 3 |
 | `titolo s2e5` | Un solo episodio |
 | `titolo tutte` | Tutte le stagioni |
 
-Se di una serie non indichi la stagione, te la chiede.
-
-### Tasti
-
-| Tasto | Cosa fa |
-|---|---|
-| ↑ ↓ | Sceglie il titolo |
-| Tab | Passa da Qualità a Velocità |
-| Invio | Scarica |
-| Esc | Chiude |
+**↑ ↓** scelgono il titolo, **Tab** passa da Qualità a Velocità, **Invio** scarica, **Esc** chiude.
 
 ## Come sceglie
 
@@ -86,7 +75,7 @@ Se di una serie non indichi la stagione, te la chiede.
 - **Scarta** le versioni registrate al cinema, i falsi, i video troppo compressi e i formati che molte TV non leggono (AV1, 3D, dischi interi).
 - **Per le serie** preferisce la stagione completa. Passa ai singoli episodi solo se sono migliori o più veloci.
 
-Ti chiede conferma solo se manca spazio sul disco o se i seed sono troppo pochi. Se un titolo non è ancora uscito in buona qualità, premi **Avvisami quando esce**: Scova ricontrolla ogni 6 ore.
+Ti chiede conferma solo se manca spazio sul disco o se i seed sono troppo pochi. Segue regole fisse scritte nel codice: non usa l'intelligenza artificiale.
 
 ## Se qualcosa non va
 
@@ -94,36 +83,40 @@ Ti chiede conferma solo se manca spazio sul disco o se i seed sono troppo pochi.
 |---|---|
 | "Manca qualcosa per cercare" | Icona nella barra dei menu → *Configurazione…*: il cerchio vuoto indica cosa sistemare. |
 | "Nessuna fonte ha risposto" | Controlla la connessione. Alcune reti e alcuni provider bloccano i siti usati dai plugin. |
-| La scorciatoia non apre Scova | Forse la usa già un'altra app: cambiala in *Configurazione…*. |
-| Trova pochi risultati | Aggiungi altri plugin di ricerca in qBittorrent: Scova li usa automaticamente. |
-| Non vedo l'icona nella barra dei menu | Su alcuni Mac la nasconde il notch: usa la scorciatoia o riapri Scova da Applicazioni. |
-
-## Aggiornare e disinstallare
+| La scorciatoia non funziona | Forse la usa già un'altra app: cambiala in *Configurazione…*. |
+| Trova pochi risultati | Aggiungi altri plugin di ricerca in qBittorrent: li usa automaticamente. |
+| Non vedi l'icona nella barra dei menu | Su alcuni Mac la nasconde il notch: usa la scorciatoia o riapri l'app da Applicazioni. |
 
 **Aggiornare:** ripeti il comando di installazione. Impostazioni e titoli in attesa restano.
 
-**Disinstallare:** dall'icona nella barra dei menu togli la spunta ad *Avvia al login* e scegli *Esci*, poi sposta Scova nel Cestino. Per cancellare anche i suoi dati, elimina la cartella `~/Library/Application Support/Scova`.
+**Disinstallare:** dall'icona nella barra dei menu togli la spunta ad *Avvia al login* e scegli *Esci*, poi sposta l'app nel Cestino. Per cancellare anche i dati, elimina la cartella `~/Library/Application Support/TorrentSiummer`.
 
-## Cosa fa sul tuo Mac
+<details>
+<summary><b>Cosa fa sul tuo Mac</b></summary>
 
 - **Parte al login**, perché la scorciatoia funzioni sempre. Si disattiva dal suo menu.
-- **Dati inviati:** il testo che scrivi va al catalogo pubblico [Cinemeta](https://v3-cinemeta.strem.io) per riconoscere il titolo, e poi ai siti dei tuoi plugin. Nient'altro: nessuna statistica e nessun account.
-- **qBittorrent:** se lo avvia Scova, imposta temporaneamente l'avvio minimizzato e rimette la tua scelta quando lo chiudi. Non modifica altro.
+- **Dati inviati:** il testo che scrivi va al catalogo pubblico [Cinemeta](https://v3-cinemeta.strem.io) per riconoscere il titolo, e poi ai siti dei tuoi plugin. Nient'altro: nessuna statistica.
+- **qBittorrent:** se lo avvia lui, imposta temporaneamente l'avvio minimizzato e rimette la tua scelta quando lo chiudi. Non modifica altro.
 
-## Uso responsabile
+</details>
 
-Scova non ospita e non distribuisce contenuti, e non sa se un'opera è protetta da diritto d'autore. Usala solo per ciò che hai il diritto di scaricare, come opere di pubblico dominio o con licenza libera. La responsabilità è di chi la usa.
-
-## Per chi sviluppa
+<details>
+<summary><b>Per chi sviluppa</b></summary>
 
 Serve Xcode 16 o successivo.
 
 ```bash
 swift test               # prove automatiche
-./build.sh               # crea dist/Scova.app e dist/Scova.zip
+./build.sh               # crea l'app e lo zip in dist/
 ./build.sh --installa    # e la installa
 ```
 
-Per pubblicare una versione basta un tag: `git tag v1.0.1 && git push --tags`. GitHub compila l'app e la aggiunge alle release.
+Per pubblicare una versione basta un tag: `git tag v1.1.1 && git push --tags`. GitHub compila l'app e la aggiunge alle release.
 
-Licenza [MIT](LICENSE). Scova è un progetto indipendente, non affiliato a qBittorrent.
+</details>
+
+## Uso responsabile
+
+TorrentSiummer non ospita e non distribuisce contenuti, e non sa se un'opera è protetta da diritto d'autore. Usalo solo per ciò che hai il diritto di scaricare, come opere di pubblico dominio o con licenza libera. La responsabilità è di chi lo usa.
+
+Licenza [MIT](LICENSE). Progetto indipendente, non affiliato a qBittorrent.

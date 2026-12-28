@@ -31,7 +31,7 @@ struct Shortcut: Codable, Equatable {
     }
 }
 
-/// La scorciatoia globale che apre Scova.
+/// La scorciatoia globale che apre TorrentSiummer.
 @MainActor final class HotKey: ObservableObject {
     @Published private(set) var current = Shortcut.saved
     @Published private(set) var failed = false
@@ -50,7 +50,7 @@ struct Shortcut: Codable, Equatable {
 
     private func register() {
         unregister()
-        let e = RegisterEventHotKey(current.key, current.modifiers, EventHotKeyID(signature: 0x53434F56, id: 1), GetApplicationEventTarget(), 0, &ref)
+        let e = RegisterEventHotKey(current.key, current.modifiers, EventHotKeyID(signature: 0x5349554D, id: 1), GetApplicationEventTarget(), 0, &ref)
         failed = e != noErr
     }
     private func unregister() { if let ref { UnregisterEventHotKey(ref) }; ref = nil }
@@ -58,7 +58,7 @@ struct Shortcut: Codable, Equatable {
     /// Il prossimo tasto premuto diventa la scorciatoia; Esc annulla.
     func record() {
         guard !recording else { return stop() }
-        recording = true; unregister()   // altrimenti quella attuale aprirebbe Scova
+        recording = true; unregister()   // altrimenti quella attuale aprirebbe TorrentSiummer
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
             guard let self else { return e }
             if e.keyCode == UInt16(kVK_Escape) { self.stop(); return nil }

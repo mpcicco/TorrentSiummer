@@ -1,5 +1,5 @@
 import XCTest
-@testable import ScovaCore
+@testable import TorrentSiummerCore
 
 final class Tests: XCTestCase {
     func r(_ n: String, _ gb: Double = 8, _ seeds: Int = 100) -> Release { Release(name: n, link: "magnet:?xt=urn:btih:" + String(format: "%040x", abs(n.hashValue)), size: Int64(gb * 1e9), seeds: seeds) }

@@ -1,5 +1,5 @@
 import AppKit
-import ScovaCore
+import TorrentSiummerCore
 import SwiftUI
 import UserNotifications
 

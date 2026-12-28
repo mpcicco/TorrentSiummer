@@ -1,4 +1,4 @@
-import ScovaCore
+import TorrentSiummerCore
 import SwiftUI
 
 struct MainView: View {

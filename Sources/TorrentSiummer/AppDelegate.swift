@@ -1,5 +1,5 @@
 import AppKit
-import ScovaCore
+import TorrentSiummerCore
 import ServiceManagement
 import SwiftUI
 import UserNotifications
@@ -16,7 +16,7 @@ final class Panel: NSPanel {
 
     func applicationDidFinishLaunching(_ n: Notification) {
         panel = Panel(contentRect: NSRect(x: 0, y: 0, width: 620, height: 120), styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
-        panel.title = "Scova"; panel.hasShadow = true
+        panel.title = "TorrentSiummer"; panel.hasShadow = true
         panel.level = .floating; panel.isMovableByWindowBackground = true; panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.isOpaque = false; panel.backgroundColor = .clear; panel.delegate = self
@@ -35,7 +35,7 @@ final class Panel: NSPanel {
         nc.setNotificationCategories([UNNotificationCategory(identifier: "disponibile", actions: [UNNotificationAction(identifier: "scarica", title: "Scarica")], intentIdentifiers: [])])
 
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        status.button?.image = NSImage(systemSymbolName: "sparkle.magnifyingglass", accessibilityDescription: "Scova")
+        status.button?.image = NSImage(systemSymbolName: "sparkle.magnifyingglass", accessibilityDescription: "TorrentSiummer")
         let menu = NSMenu(); menu.delegate = self; status.menu = menu
 
         // Mai visibile (l'app sta nella barra dei menu), ma senza questo menu ⌘V e simili non arrivano al campo.
@@ -81,7 +81,7 @@ final class Panel: NSPanel {
                 UserDefaults.standard.set(true, forKey: "setupDone")
                 self?.setup?.close(); self?.show()
             }))
-            w.title = "Scova"; w.styleMask = [.titled, .closable]; w.isReleasedWhenClosed = false; w.delegate = self; w.center()
+            w.title = "TorrentSiummer"; w.styleMask = [.titled, .closable]; w.isReleasedWhenClosed = false; w.delegate = self; w.center()
             setup = w
         }
         NSApp.activate(ignoringOtherApps: true); setup?.makeKeyAndOrderFront(nil)
@@ -103,7 +103,7 @@ final class Panel: NSPanel {
     func menuNeedsUpdate(_ m: NSMenu) {
         m.removeAllItems()
         func add(_ t: String, _ a: Selector?, _ o: Any? = nil) { let i = NSMenuItem(title: t, action: a, keyEquivalent: ""); i.target = self; i.representedObject = o; m.addItem(i) }
-        add("Apri Scova   (\(hotKey.current.label))", #selector(openIt))
+        add("Apri TorrentSiummer   (\(hotKey.current.label))", #selector(openIt))
         m.addItem(.separator())
         if model.watches.isEmpty { add("Nessun titolo in attesa", nil) }
         for w in model.watches {
