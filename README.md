@@ -2,7 +2,11 @@
 
 <p align="center"><b>Dici cosa vuoi vedere. Il torrent migliore lo trova lui.</b></p>
 
-<p align="center"><img src="docs/esempio.jpg" width="800" alt="Cerchi “nosferatu 1922”, premi Invio e pochi secondi dopo il film è in download, in 1080p"></p>
+<p align="center"><img src="docs/elenco.png" width="666" alt="Scrivi “nosferatu” e compare l'elenco dei film con quel nome, con locandina e anno"></p>
+
+<p align="center"><b>Scegli, premi Invio, e pochi secondi dopo:</b></p>
+
+<p align="center"><img src="docs/download.png" width="666" alt="In download: Nosferatu (1922), 1080p Remux, 27,9 GB, 39 seed"></p>
 
 <p align="center">
 <a href="#installazione"><b>Installalo</b></a> · <a href="#cosa-puoi-scrivere"><b>Cosa puoi scrivere</b></a> · <a href="#se-qualcosa-non-va"><b>Aiuto</b></a>
