@@ -21,11 +21,15 @@ public struct Release: Sendable, Equatable {
     public init(name: String, link: String, size: Int64, seeds: Int, site: String = "") {
         self.name = name; self.link = link; self.size = size; self.seeds = seeds; self.site = site
         // Punti e underscore come spazi, ma il trattino resta: serve per gli intervalli.
-        let raw = name.lowercased().replacingOccurrences(of: ".", with: " ").replacingOccurrences(of: "_", with: " ")
+        // L'estensione ".ts" di una registrazione TV non è il "TS" delle riprese al cinema.
+        let raw = name.lowercased().removing(rx(#"\.ts$"#), with: "").replacingOccurrences(of: ".", with: " ").replacingOccurrences(of: "_", with: " ")
         let flat = " " + raw.removing(rx(#"[^a-z0-9]+"#)) + " "
 
-        if let p = flat.groups(rx(#"\b(2160|1440|1080|720|576|540|480|360)[pi]\b"#)).first { resolution = Int(p[1]!)! }
-        else { resolution = flat.has(rx(#"\b(4k|uhd)\b"#)) ? 2160 : 0 }
+        if let p = flat.groups(rx(#"(?<!\d)(2160|1440|1080|720|576|540|480|360)[pi]"#)).first { resolution = Int(p[1]!)! }
+        else {
+            resolution = flat.has(rx(#"\b(4k|uhd|2160|38[0-4]\dx\d+)\b"#)) ? 2160
+                : flat.has(rx(#"\b(full ?hd|fhd|1080|19[12]\dx\d+|1080i?p?i?)\b"#)) ? 1080 : 0
+        }
 
         let web = flat.has(rx(#"\b(web|amzn|dsnp|atvp|hmax)\b"#))
         source = flat.has(rx(#"\b(bd|dv|uhd)?remux\b"#)) ? .remux
@@ -37,18 +41,26 @@ public struct Release: Sendable, Equatable {
 
         // I marcatori contano solo dopo anno/stagione/risoluzione, così "Cam" (film) o "TS" nel titolo non ingannano.
         let tail = Self.technicalPart(flat)
-        isCam = tail.has(rx(#"\b((new|hd|hq|clean)? ?cam ?(rip|audio)?|(hd|hq)? ?ts(rip)?|telesync|(hd)? ?tc(rip)?|telecine|(dvd|bd|web|hd)? ?scr(eener)?|r5|r6|p ?dvd(rip)?|pre ?dvd(rip)?|workprint|(ts|line) audio|hc|korsub|hall ?print)\b"#))
+        // "TC" e "TS" su un BluRay sono un montaggio o un formato, non una ripresa.
+        let disc = source >= .bluray && !tail.has(rx(#"\b(hd ?(ts|tc|cam)|telesync|telecine|cam(rip)?)\b"#))
+        isCam = !disc && tail.has(rx(#"\b((new|hd|hq|clean)? ?cam ?(rip|audio)?|(hd|hq)? ?ts(rip)?|telesync|(hd)? ?tc(rip)?|telecine|(dvd|bd|web|hd)? ?scr(eener)?|r5|r6|p ?dvd(rip)?|pre ?dvd(rip)?|workprint|(ts|line) audio|hc|korsub|hall ?print)\b"#))
         // Formati che Plex su Apple TV non legge bene: AV1 (nessuna decodifica hardware), 3D, dischi interi.
-        isUnplayable = tail.has(rx(#"\b(av1|3d|h?sbs|h?ou|iso|bdmv|bd ?(25|50|66|100)|(complete|full) (uhd )?blu ?ray|ai ?upscaled?|upscaled?|ai ?enhanced)\b"#))
+        // I finti video che sono programmi non vanno mai presi.
+        isUnplayable = name.lowercased().has(rx(#"\.(exe|scr|msi|bat|lnk|rar|zip)\b"#)) || tail.removing(rx(#"\b(season|stagione) (\d+ )?complete (?=blu ?ray)|\bcomplete (?=blu ?ray (bd ?rip|br ?rip|rip|\d{3,4}p))"#)).has(rx(#"\b(av1|\w*3d|\w*hsbs|4320p|8k|h?sbs|h?ou|iso|bdmv|bd ?(25|50|66|100)|(complete|full) (uhd )?blu ?ray|ai ?upscaled?|upscaled?|ai ?enhanced)\b"#))
 
-        let audio = tail.removing(rx(#"\b(sub|subs|subbed|subtitles|vost|vostfr) ?(ita|eng|english|fr|french|esp|spa|spanish)?( (ita|eng|fre|spa|ger))*\b|\b(ita|eng|english|french|spanish|korean|multi|e) ?(sub|subs|subbed|subtitles?)\b|\bsub(ita|eng|esp)s?\b|\bmulti ?subs?\b"#))
+        // "REMUX-Fra", "H 265-pl": in fondo, dopo il codec, è la sigla del gruppo troncata.
+        let ends = name.lowercased().groups(rx(#"(?:remux|avc|hevc|x26[45]|h[ .]?26[45])-([a-z]{2,3})$"#)).first?[1]
+        let voices = (ends.map { String(tail.trimmingCharacters(in: .whitespaces).dropLast($0.count)) + " " } ?? tail)
+            .removing(rx(#"\b\d{1,2} ?x? ?(?=(ita|eng|rus|ukr|spa|fre|fra|ger|jpn|jap|pol|por|chi|kor|hin|cze|tur)\b)"#))
+        // "French BD" è il disco da cui viene il video, "So chi è stato" il titolo di un episodio.
+        let audio = voices.removing(rx(#"\b(french|german|italian|spanish|japanese|korean) (?=bd\b)|\b(so|di|a) chi\b"#)).removing(rx(#"\b((en|eng|english|nl|dutch) )*(nl|dutch|en) ?(sub|subs|subtitles)\b"#)).removing(rx(#"\b(sub|subs|subbed|subtitles|vost|vostfr) ?(ita|eng|english|fr|french|esp|spa|spanish)?( (ita|eng|fre|spa|ger))*\b|\b(ita|eng|english|french|spanish|korean|multi|e) ?(sub|subs|subbed|subtitles?)\b(?! (ita|eng|english|spa|fre|ger))|\bsub(ita|eng|esp)s?\b|\bmulti ?subs?\b"#))
         var l = Set<String>()
-        for (code, p) in [("ita", "ita|italian|italiano|i?talian"), ("eng", "eng|english"), ("fra", "fra|fre|french|truefrench|vff|vf2|vfq|vfi|vof"),
+        for (code, p) in [("ita", "ita|italian|italiano|i?talian"), ("eng", "eng|eg(?= ac3)|english|ingles|inglese|englisch|anglais|en(?! (espanol|castellano|latino|hd|streaming|vo))"), ("fra", "fra|fre|french|truefrench|vff|vf2|vfq|vfi|vof"),
                           ("spa", "spa|esp|spanish|latino|castellano|espanol"), ("ger", "ger|german|deutsch"), ("por", "por|portuguese|dublado|pt br"),
-                          ("rus", "rus|russian|lostfilm"), ("hin", "hin|hindi|tamil|telugu|malayalam|kannada"), ("jpn", "jpn|jap|japanese"),
-                          ("kor", "kor|korean"), ("chi", "chi|chinese|mandarin|cantonese"), ("pol", "pl|polish|lektor"), ("ukr", "ukr|ukrainian"),
+                          ("rus", "rus|russian|lostfilm"), ("hin", "hin|hindi|tamil|telugu|malayalam|kannada"), ("jpn", "jpn|jap|jp|japanese"),
+                          ("kor", "kor|korean"), ("chi", "chi|zh|chinese|mandarin|cantonese"), ("pol", "pl|polish|lektor"), ("ukr", "ukr|ukrainian"),
                           ("tur", "tur|turkish"), ("dut", "dutch|nl"), ("swe", "swedish"), ("dan", "danish"), ("nor", "norwegian"), ("cze", "cz|czech")]
-        where audio.has(rx("\\b(\(p))\\b")) { l.insert(code) }
+        where audio.has(rx("\\b(\(p))(?:\\d(?= \\d))?\\b")) { l.insert(code) }
         languages = l
         isDubbed = audio.has(rx(#"\b(dubbed|dub|dublado|doppiato)\b"#))
         isMulti = audio.has(rx(#"\b(multi|dual( audio)?|dl(?= (1080|2160))|multi ?audio)\b"#))
@@ -69,10 +81,15 @@ public struct Release: Sendable, Equatable {
         }
         if let m = s.groups(rx(#"\b(?:season|stagione) ?(\d{1,2})[ ,-]*(?:episode|episodio|ep) ?(\d{1,3})\b"#)).first { return .episodes(season: Int(m[1]!)!, span(Int(m[2]!)!, nil)) }
         if let m = s.groups(rx(#"\b(\d{1,2})x(\d{2,3})\b"#)).first { return .episodes(season: Int(m[1]!)!, span(Int(m[2]!)!, nil)) }
+        // "S87 Joy" è un'etichetta di qualità, non una stagione.
         var n: [Int] = []
         for m in s.groups(rx(#"\bs(\d{1,2})(?: ?(?:-|to) ?s?(\d{1,2}))?\b"#)) + s.groups(rx(#"\b(?:seasons?|stagion[ei]) ?(\d{1,2})(?: ?(?:-|to|&|,|and|a) ?(\d{1,2}))*\b"#)) {
             n += [m[1], m[2]].compactMap { $0.flatMap { Int($0) } }
         }
+        for (i, w) in [("one|first|prima", 1), ("two|second|seconda", 2), ("three|third|terza", 3), ("four|fourth|quarta", 4), ("five|fifth|quinta", 5), ("six|sixth|sesta", 6), ("seven|seventh|settima", 7), ("eight|eighth|ottava", 8), ("nine|ninth|nona", 9), ("ten|tenth|decima", 10)].map({ ($0.1, $0.0) })
+        where n.isEmpty && s.has(rx("\\bseason ?(\(w))\\b|\\b(\(w)) (season|stagione)\\b")) { n = [i] }
+        if n.isEmpty, let m = s.groups(rx(#"\b(\d{1,2})(?:st|nd|rd|th|ª|a|°)? ?(?:season|stagione|temporada|сезон)\b|\b(?:temporada|saison|staffel) ?(\d{1,2})\b"#)).first { n = [m[1], m[2]].compactMap { $0.flatMap { Int($0) } } }
+        n.removeAll { $0 > 60 }
         if let a = n.min(), let b = n.max() { return .seasons(a...b) }
         return s.has(rx(#"\b(complete|completa|integrale)\b"#)) ? .wholeSeries : .none
     }

@@ -63,10 +63,11 @@ public enum Finder {
         if seasons.count > 1 { queries.append(base) }
         let r = await Engines.shared.search(queries)
         guard !r.answered.isEmpty else { throw FinderError.offline }
+        req.title = await Catalog.clarify(t, r.releases)
         var found = Found(request: req, releases: r.releases)
 
         // Episodi singoli solo dove possono battere il pacchetto: evita decine di ricerche inutili.
-        let p = Picker(title: t, mode: req.mode, language: req.language)
+        let p = Picker(title: req.title, mode: req.mode, language: req.language)
         var extra: [String] = []
         for s in seasons {
             if let b = p.pack(r.releases, s...s, seeds: req.mode.minSeeds),

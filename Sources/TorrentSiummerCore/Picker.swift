@@ -19,42 +19,21 @@ public struct Picker: Sendable {
     public let title: Title, mode: Mode, language: String?
     public var maxSize: Int64?
     let now: Date
-    let names: [[String]]
+    let matcher: Matcher
 
     public init(title: Title, mode: Mode, language: String?, maxSize: Int64? = nil, now: Date = Date()) {
         self.title = title; self.mode = mode; self.language = language; self.maxSize = maxSize; self.now = now
-        var n = [titleTokens(title.name)]
-        // Il testo digitato vale come titolo alternativo, ma non se è solo un pezzo del nome.
-        if let t = title.typed.map(titleTokens), !t.isEmpty, !n[0].starts(with: t) { n.append(t) }
-        names = n
+        matcher = Matcher(title)
     }
 
     // MARK: Filtri
 
-    static let markers = rx(#"^((19|20)\d\d|s\d{1,2}(e\d+.*)?|\d{1,2}x\d{2,3}|seasons?|stagion[ei]|complete|completa|the|\d{3,4}[pi]|4k|uhd|us|uk|remastered|restored|extended|unrated|uncut|directors|theatrical|final|imax|criterion|special|ultimate|proper|repack|hybrid|remux|bluray|bdrip|brrip|web|webrip|webdl|hdtv|hdrip|hdr|dv|multi|ita|eng|ts|hdts|cam|hdcam|telesync)$"#)
-
-    public func matches(_ r: Release) -> Bool {
-        let clean = r.name.removing(rx(#"^\s*(\[[^\]]*\]|www\.\S+)[\s\-]*"#), with: "")
-        let t = titleTokens(clean)
-        guard let n = names.first(where: { t.starts(with: $0) }) else { return false }
-        let rest = Array(t.dropFirst(n.count))
-        guard let next = rest.first, next.has(Self.markers) else { return false }
-        let year = rest.first { $0.has(rx(#"^(19|20)\d\d$"#)) }.flatMap { Int($0) }
-        if title.isSeries {
-            if r.content == .none { return false }
-            if next == "us" || next == "uk", let c = title.country?.lowercased() { return c.contains(next == "us" ? "united states" : "united kingdom") }
-            // L'anno subito dopo il titolo distingue i remake.
-            if let y = Int(next), y > 1900, let mine = title.year { return abs(y - mine) <= 1 || r.content != .none && y > mine && rest.count > 1 && !rest[1].has(rx(#"^s\d"#)) }
-            return true
-        }
-        guard r.content == .none || r.content == .wholeSeries, let y = year, let mine = title.year else { return false }
-        return abs(y - mine) <= 1
-    }
+    public func matches(_ r: Release) -> Bool { matcher.verdict(r) == .yes }
 
     func languageOK(_ r: Release) -> Bool {
         let orig = title.originalLanguages
         if let l = language { return r.languages.contains(l) || (orig.contains(l) && (r.languages.isEmpty || r.isMulti)) }
-        if r.isDubbed { return false }
+        if r.isDubbed && !r.isMulti { return false }
         if r.languages.isEmpty || r.isMulti { return true }
         return orig.isEmpty ? r.languages == ["eng"] || r.languages.count > 1 : !r.languages.isDisjoint(with: orig)
     }
@@ -68,8 +47,14 @@ public struct Picker: Sendable {
         return Double(r.size) >= perMinute * minutes
     }
 
+    /// Senza risoluzione nel nome: con un peso che un DVD non può avere è di sicuro in HD.
+    func looksHD(_ r: Release, episodes: Int) -> Bool {
+        guard r.resolution == 0, !r.name.lowercased().has(rx(#"dvd|\bdisc|\biso\b|bd ?(25|50|66)|\bavc\b.*\bblu"#)) else { return false }
+        return Double(r.size) >= 110_000_000 * Double(title.runtime ?? (title.isSeries ? 45 : 120)) * Double(max(1, episodes))
+    }
+
     func acceptable(_ r: Release, episodes: Int = 1) -> Bool {
-        !r.isCam && !r.isUnplayable && r.resolution >= 1080 && languageOK(r) && sizeOK(r, episodes: episodes)
+        !r.isCam && !r.isUnplayable && (r.resolution >= 1080 || looksHD(r, episodes: episodes)) && languageOK(r) && sizeOK(r, episodes: episodes)
             && !(isRecentMovie && r.source <= .hdtv)
     }
 

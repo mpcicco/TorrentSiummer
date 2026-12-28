@@ -77,6 +77,7 @@ curl -fsSL https://raw.githubusercontent.com/mpcicco/TorrentSiummer/main/install
 - **Qualità** (predefinita): 4K se c'è, altrimenti 1080p, con almeno 10 seed.
 - **Velocità**: il download più rapido, ma sempre almeno in 1080p e con 20 seed.
 - **Scarta** le versioni registrate al cinema, i falsi, i video troppo compressi e i formati che molte TV non leggono (AV1, 3D, dischi interi).
+- **Riconosce i nomi scritti male**: refusi, titoli tradotti, siti e sigle nel nome, anno mancante. Nel dubbio chiede al catalogo se è la stessa opera o un'altra dal nome simile.
 - **Per le serie** preferisce la stagione completa. Passa ai singoli episodi solo se sono migliori o più veloci.
 
 Ti chiede conferma solo se manca spazio sul disco o se i seed sono troppo pochi. Segue regole fisse scritte nel codice: non usa l'intelligenza artificiale.
@@ -99,7 +100,7 @@ Ti chiede conferma solo se manca spazio sul disco o se i seed sono troppo pochi.
 <summary><b>Cosa fa sul tuo Mac</b></summary>
 
 - **Parte al login**, perché la scorciatoia funzioni sempre. Si disattiva dal suo menu.
-- **Dati inviati:** il testo che scrivi va al catalogo pubblico [Cinemeta](https://v3-cinemeta.strem.io) per riconoscere il titolo, e poi ai siti dei tuoi plugin. Nient'altro: nessuna statistica.
+- **Dati inviati:** il testo che scrivi va al catalogo pubblico [Cinemeta](https://v3-cinemeta.strem.io) per riconoscere il titolo, e poi ai siti dei tuoi plugin. Al catalogo arrivano anche i titoli dubbi letti nei nomi dei torrent trovati. Nient'altro: nessuna statistica.
 - **qBittorrent:** se lo avvia lui, imposta temporaneamente l'avvio minimizzato e rimette la tua scelta quando lo chiudi. Non modifica altro.
 
 </details>
@@ -115,7 +116,7 @@ swift test               # prove automatiche
 ./build.sh --installa    # e la installa
 ```
 
-Per pubblicare una versione basta un tag: `git tag v1.1.1 && git push --tags`. GitHub compila l'app e la aggiunge alle release.
+Per pubblicare una versione basta un tag: `git tag v1.2.1 && git push --tags`. GitHub compila l'app e la aggiunge alle release.
 
 </details>
 
