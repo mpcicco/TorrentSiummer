@@ -1,0 +1,20 @@
+# A ogni push prova il codice; a ogni tag v* pubblica Scova.zip tra le release.
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+jobs:
+  build:
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+      - run: VERSION="$([[ "$GITHUB_REF" == refs/tags/v* ]] && echo "${GITHUB_REF_NAME#v}" || echo 0.0.0)" ./build.sh
+      - if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/Scova.zip --title "Scova ${GITHUB_REF_NAME#v}" --generate-notes

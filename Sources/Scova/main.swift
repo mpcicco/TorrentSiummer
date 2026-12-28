@@ -1,0 +1,34 @@
+import AppKit
+import ScovaCore
+
+// `Scova --cerca "the bear s2" [--qualita] [--scarica]` fa tutto da terminale, senza finestra.
+let args = CommandLine.arguments
+if let i = args.firstIndex(of: "--cerca"), i + 1 < args.count {
+    let q = Query(args[i + 1]), mode: Mode = args.contains("--qualita") ? .quality : .speed
+    Task {
+        do {
+            let t0 = Date()
+            guard let t = try await Catalog.search(q).first else { print("Titolo non riconosciuto"); exit(1) }
+            let f = try await Finder.find(Request(title: t, wanted: q.wanted, mode: mode, language: q.language))
+            print("\(f.request.label) · \(mode.label) · \(f.releases.count) risultati in \(Int(Date().timeIntervalSince(t0))) s")
+            switch f.outcome() {
+            case .found(let p), .fewSeeds(let p):
+                if case .fewSeeds = f.outcome() { print("POCHI SEED") }
+                for r in p.releases { print("  \(r.name) | \(r.qualityLabel) | \(formatSize(r.size)) | \(r.seeds) seed | \(r.site)") }
+                p.notes.forEach { print("  nota: \($0)") }
+                print("  totale \(formatSize(p.totalSize)), liberi \(formatSize(QBittorrent.freeSpace()))")
+                if args.contains("--scarica") { try await QBittorrent.add(p.releases); print("  aggiunto a qBittorrent") }
+            case .onlyCam: print("SOLO CAM")
+            case .nothing: print("NIENTE")
+            }
+            exit(0)
+        } catch { print("Errore: \(error.localizedDescription)"); exit(1) }
+    }
+    dispatchMain()
+}
+
+let app = NSApplication.shared
+let delegate = MainActor.assumeIsolated { AppDelegate() }
+app.delegate = delegate
+app.setActivationPolicy(.accessory)
+app.run()

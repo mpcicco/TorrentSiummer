@@ -1,0 +1,79 @@
+import Foundation
+
+public struct Request: Codable, Equatable, Identifiable, Sendable {
+    public var id = UUID()
+    public var title: Title, wanted: Wanted, mode: Mode, language: String?
+    public init(title: Title, wanted: Wanted, mode: Mode, language: String?) { self.title = title; self.wanted = wanted; self.mode = mode; self.language = language }
+    public var label: String {
+        switch wanted {
+        case .unspecified: return title.name + (title.isSeries ? "" : title.year.map { " (\($0))" } ?? "")
+        case .allSeasons: return "\(title.name), tutte le stagioni"
+        case .seasons(let s): return "\(title.name), stagion\(s.count == 1 ? "e" : "i") " + s.map(String.init).joined(separator: ", ")
+        case .episodes(let s, let e): return "\(title.name) \(s)×" + e.map(String.init).joined(separator: ", ")
+        }
+    }
+}
+
+public enum FinderError: LocalizedError {
+    case offline, notReady
+    public var errorDescription: String? {
+        self == .offline ? "Nessuna fonte ha risposto. Controlla la connessione e riprova."
+            : "Manca qualcosa per cercare. Apri “Configurazione” dall'icona di Scova nella barra dei menu."
+    }
+}
+
+public enum Finder {
+    /// Le release trovate restano disponibili per ricalcolare la scelta (es. versione più leggera) senza cercare di nuovo.
+    public struct Found: Sendable { public var request: Request; public var releases: [Release]
+        public func outcome(maxSize: Int64? = nil) -> Outcome {
+            let p = Picker(title: request.title, mode: request.mode, language: request.language, maxSize: maxSize)
+            switch request.wanted {
+            case .unspecified where !request.title.isSeries: return p.pickMovie(releases)
+            case .unspecified, .allSeasons: return p.pickSeasons(releases, request.title.seasons)
+            case .seasons(let s): return p.pickSeasons(releases, s)
+            case .episodes(let s, let e): return p.pickEpisodes(releases, season: s, e)
+            }
+        }
+    }
+
+    public static func find(_ request: Request) async throws -> Found {
+        guard Setup.check().ready else { throw FinderError.notReady }
+        var req = request
+        req.title = (try? await Catalog.details(request.title)) ?? request.title
+        let t = req.title
+        let base = titleTokens(t.name).joined(separator: " ")
+        var names = [base]
+        if let typed = t.typed.map({ titleTokens($0).joined(separator: " ") }), !typed.isEmpty, !base.hasPrefix(typed) { names.append(typed) }
+        let lang = req.language == "ita" ? " ita" : ""
+        func two(_ n: Int) -> String { String(format: "%02d", n) }
+
+        var queries: [String] = []
+        var seasons: [Int] = []
+        for n in names {
+            switch req.wanted {
+            case .unspecified where !t.isSeries:
+                let y = t.year.map { " \($0)" } ?? ""
+                queries += [n + y, n + y + " 2160p"]
+                if !lang.isEmpty { queries.append(n + lang) }
+            case .episodes(let s, let e): queries += e.map { "\(n) s\(two(s))e\(two($0))" + lang }
+            case .seasons(let s): seasons = s; queries += s.flatMap { ["\(n) s\(two($0))" + lang, "\(n) season \($0)"] }
+            case .allSeasons, .unspecified: seasons = t.seasons; queries += [n + " complete"] + t.seasons.map { "\(n) s\(two($0))" + lang }
+            }
+        }
+        if seasons.count > 1 { queries.append(base) }
+        let r = await Engines.shared.search(queries)
+        guard !r.answered.isEmpty else { throw FinderError.offline }
+        var found = Found(request: req, releases: r.releases)
+
+        // Episodi singoli solo dove possono battere il pacchetto: evita decine di ricerche inutili.
+        let p = Picker(title: t, mode: req.mode, language: req.language)
+        var extra: [String] = []
+        for s in seasons {
+            if let b = p.pack(r.releases, s...s, seeds: req.mode.minSeeds),
+               req.mode == .quality ? (b.resolution >= 2160 && b.source >= .webdl) : b.seeds >= 100 { continue }
+            extra += (t.episodes[s] ?? []).map { "\(base) s\(two(s))e\(two($0))" + lang }
+        }
+        if !extra.isEmpty, extra.count <= 60 { found.releases += await Engines.shared.search(extra, only: r.answered).releases }
+        return found
+    }
+}
