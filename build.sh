@@ -3,7 +3,7 @@
 # ./build.sh --installa la mette anche al posto della versione installata.
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION="${VERSION:-1.2.0}"
+VERSION="${VERSION:-1.3.0}"
 swift build -c release --product TorrentSiummer --arch arm64 --arch x86_64
 BIN="$(swift build -c release --product TorrentSiummer --arch arm64 --arch x86_64 --show-bin-path)/TorrentSiummer"
 APP=dist/TorrentSiummer.app

@@ -79,7 +79,7 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
         guard suggestions.indices.contains(selected) else { return }
         let q = Query(text), t = suggestions[selected]
         if t.isSeries, q.wanted == .unspecified { return askSeason(t, q) }
-        start(Request(title: t, wanted: q.wanted, mode: mode, language: q.language))
+        start(Request(title: t, wanted: q.wanted, mode: mode, language: q.language, subsIta: q.subsIta))
     }
 
     private func askSeason(_ t: Title, _ q: Query) {
@@ -88,7 +88,7 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
             let d = (try? await Catalog.details(t)) ?? t
             if Task.isCancelled { return }
             guard !d.seasons.isEmpty else { return show("exclamationmark.circle", .orange, "Stagioni sconosciute", ["Scrivila tu, per esempio “\(t.name) s1”."]) }
-            func go(_ l: String, _ w: Wanted) -> Choice { Choice(label: l) { [self] in start(Request(title: d, wanted: w, mode: mode, language: q.language)) } }
+            func go(_ l: String, _ w: Wanted) -> Choice { Choice(label: l) { [self] in start(Request(title: d, wanted: w, mode: mode, language: q.language, subsIta: q.subsIta)) } }
             show("rectangle.stack", .accentColor, "Quale stagione di \(t.name)?", [], d.seasons.reversed().map { go("\($0)", .seasons([$0])) } + (d.seasons.count > 1 ? [go("Tutte", .allSeasons)] : []))
         }
     }
@@ -146,7 +146,7 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
         guard let r = p.releases.first else { return [] }
         let head = p.releases.count == 1 ? [r.name, "\(r.qualityLabel)  ·  \(formatSize(r.size))  ·  \(r.seeds) seed"]
             : ["\(p.releases.count) torrent  ·  \(Set(p.releases.map(\.qualityLabel)).sorted().joined(separator: ", "))  ·  \(formatSize(p.totalSize))  ·  da \(p.releases.map(\.seeds).min()!) seed in su"]
-        return head + p.notes
+        return head + p.notes + [p.subsNote].compactMap { $0 }
     }
 
     private func show(_ icon: String, _ color: Color, _ title: String, _ lines: [String], _ c: [Choice] = [], alert: Bool = false) {

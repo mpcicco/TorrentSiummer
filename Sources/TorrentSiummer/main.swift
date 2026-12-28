@@ -9,13 +9,13 @@ if let i = args.firstIndex(of: "--cerca"), i + 1 < args.count {
         do {
             let t0 = Date()
             guard let t = try await Catalog.search(q).first else { print("Titolo non riconosciuto"); exit(1) }
-            let f = try await Finder.find(Request(title: t, wanted: q.wanted, mode: mode, language: q.language))
+            let f = try await Finder.find(Request(title: t, wanted: q.wanted, mode: mode, language: q.language, subsIta: q.subsIta))
             print("\(f.request.label) · \(mode.label) · \(f.releases.count) risultati in \(Int(Date().timeIntervalSince(t0))) s")
             switch f.outcome() {
             case .found(let p), .fewSeeds(let p):
                 if case .fewSeeds = f.outcome() { print("POCHI SEED") }
                 for r in p.releases { print("  \(r.name) | \(r.qualityLabel) | \(formatSize(r.size)) | \(r.seeds) seed | \(r.site)") }
-                p.notes.forEach { print("  nota: \($0)") }
+                (p.notes + [p.subsNote].compactMap { $0 }).forEach { print("  nota: \($0)") }
                 print("  totale \(formatSize(p.totalSize)), liberi \(formatSize(QBittorrent.freeSpace()))")
                 if args.contains("--scarica") { try await QBittorrent.add(p.releases); print("  aggiunto a qBittorrent") }
             case .onlyCam: print("SOLO CAM")

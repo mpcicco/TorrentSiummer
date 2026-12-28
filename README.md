@@ -65,6 +65,7 @@ curl -fsSL https://raw.githubusercontent.com/mpcicco/TorrentSiummer/main/install
 |---|---|
 | `nosferatu 1922` | Il film di quell'anno |
 | `titolo ita` | La versione in italiano (altrimenti: lingua originale) |
+| `titolo sub ita` | Audio originale, con precedenza a chi ha i sottotitoli in italiano |
 | `titolo s2` | La stagione 2 |
 | `titolo s1-3` | Le stagioni da 1 a 3 |
 | `titolo s2e5` | Un solo episodio |
@@ -77,6 +78,7 @@ curl -fsSL https://raw.githubusercontent.com/mpcicco/TorrentSiummer/main/install
 - **Qualità** (predefinita): 4K se c'è, altrimenti 1080p, con almeno 10 seed.
 - **Velocità**: il download più rapido, ma sempre almeno in 1080p e con 20 seed.
 - **Scarta** le versioni registrate al cinema, i falsi, i video troppo compressi e i formati che molte TV non leggono (AV1, 3D, dischi interi).
+- **Sottotitoli in italiano**: se li chiedi, contano più della risoluzione. Se nessun torrent li indica prende comunque il migliore e te lo dice: a volte ci sono anche se il nome non lo scrive.
 - **Riconosce i nomi scritti male**: refusi, titoli tradotti, siti e sigle nel nome, anno mancante. Nel dubbio chiede al catalogo se è la stessa opera o un'altra dal nome simile.
 - **Per le serie** preferisce la stagione completa. Passa ai singoli episodi solo se sono migliori o più veloci.
 
@@ -116,7 +118,7 @@ swift test               # prove automatiche
 ./build.sh --installa    # e la installa
 ```
 
-Per pubblicare una versione basta un tag: `git tag v1.2.1 && git push --tags`. GitHub compila l'app e la aggiunge alle release.
+Per pubblicare una versione basta un tag: `git tag v1.3.1 && git push --tags`. GitHub compila l'app e la aggiunge alle release.
 
 </details>
 

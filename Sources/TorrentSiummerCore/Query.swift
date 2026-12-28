@@ -18,6 +18,7 @@ public struct Query: Codable, Equatable, Sendable {
     public var title: String
     public var wanted: Wanted
     public var language: String?   // nil = lingua originale
+    public var subsIta = false     // "titolo sub ita": audio originale, sottotitoli in italiano
 
     private static let langs: [String: String] = [
         "ita": "ita", "italiano": "ita", "italian": "ita", "eng": "eng", "inglese": "eng", "english": "eng",
@@ -28,6 +29,8 @@ public struct Query: Codable, Equatable, Sendable {
     private static let season = rx(#"\b(?:s|stagione |stagioni |season |seasons )(\d{1,2})((?: ?(?:-|,| e | s|,s|-s) ?\d{1,2})*)\b"#)
     private static let all = rx(#"\b(?:tutte le stagioni|tutte|serie completa|completa)\s*$"#)
 
+    private static let subs = rx(#"(?<=\S)[ ,]+(?:con |in )?(?:i )?(?:(?:sub|subs|subbed|sottotitoli|sottotitolat[oaie])[ -]?(?:in )?(?:ita|italiano|italiani|italian)|(?:ita|italian)[ -]?subs?|con sottotitoli|sottotitolat[oaie])(?![\p{L}\d])"#)
+
     public init(title: String, wanted: Wanted = .unspecified, language: String? = nil) {
         self.title = title; self.wanted = wanted; self.language = language
     }
@@ -35,6 +38,7 @@ public struct Query: Codable, Equatable, Sendable {
     public init(_ raw: String) {
         var s = raw.trimmingCharacters(in: .whitespaces)
         language = nil; wanted = .unspecified
+        if s.has(Self.subs) { subsIta = true; s = s.removing(Self.subs, with: " ").trimmingCharacters(in: .whitespaces) }
         var words = s.split(separator: " ").map(String.init)
         if words.count > 1, let l = Self.langs[words.last!.lowercased()] {
             language = l; words.removeLast()

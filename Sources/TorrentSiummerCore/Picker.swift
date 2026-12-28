@@ -3,6 +3,8 @@ import Foundation
 public struct Plan: Sendable {
     public var releases: [Release]
     public var notes: [String] = []
+    /// Cosa si sa dei sottotitoli italiani, se sono stati chiesti.
+    public var subsNote: String? = nil
     public var totalSize: Int64 { releases.reduce(0) { $0 + $1.size } }
     public init(_ r: [Release], notes: [String] = []) { releases = r; self.notes = notes }
 }
@@ -16,13 +18,13 @@ public enum Outcome: Sendable {
 
 /// Regole di scelta: nessun accesso a rete o disco, così sono verificabili.
 public struct Picker: Sendable {
-    public let title: Title, mode: Mode, language: String?
+    public let title: Title, mode: Mode, language: String?, subsIta: Bool
     public var maxSize: Int64?
     let now: Date
     let matcher: Matcher
 
-    public init(title: Title, mode: Mode, language: String?, maxSize: Int64? = nil, now: Date = Date()) {
-        self.title = title; self.mode = mode; self.language = language; self.maxSize = maxSize; self.now = now
+    public init(title: Title, mode: Mode, language: String?, subsIta: Bool = false, maxSize: Int64? = nil, now: Date = Date()) {
+        self.title = title; self.mode = mode; self.language = language; self.subsIta = subsIta; self.maxSize = maxSize; self.now = now
         matcher = Matcher(title)
     }
 
@@ -60,16 +62,38 @@ public struct Picker: Sendable {
 
     // MARK: Ordinamento
 
+    /// Se sono stati chiesti, i sottotitoli italiani vengono prima di tutto il resto.
+    func subs(_ r: Release) -> Double { subsIta ? Double(r.subsIta.rawValue) : 0 }
     func rank(_ r: Release) -> [Double] {
         switch mode {
-        case .quality: return [Double(r.resolution), Double(r.source.rawValue), r.hdr ? 1 : 0, Double(min(r.seeds, 200)), Double(r.size)]
-        case .speed: return [-seconds(r)]
+        case .quality: return [subs(r), Double(r.resolution), Double(r.source.rawValue), r.hdr ? 1 : 0, Double(min(r.seeds, 200)), Double(r.size)]
+        case .speed: return [subs(r), -seconds(r)]
         }
     }
     /// Tempo relativo: oltre 150 seed la banda di casa conta più dello sciame.
     func seconds(_ r: Release) -> Double { Double(r.size) / Double(max(1, min(r.seeds, 150))) }
     func best(_ rs: [Release], seeds: Int) -> Release? {
         rs.filter { $0.seeds >= seeds && (maxSize == nil || $0.size <= maxSize!) }.max { rank($0).lexicographicallyPrecedes(rank($1)) }
+    }
+
+    private func faster(_ many: [Release], than one: Release) -> Bool {
+        let s = many.map(subs).min() ?? 0
+        return s != subs(one) ? s > subs(one) : many.reduce(0) { $0 + seconds($1) } < seconds(one) * 0.7
+    }
+
+    /// Aggiunge al risultato cosa aspettarsi dai sottotitoli.
+    func describeSubs(_ o: Outcome) -> Outcome {
+        guard subsIta else { return o }
+        func add(_ p: Plan) -> Plan {
+            var p = p
+            switch p.releases.map(\.subsIta).min() {
+            case .declared: p.subsNote = "Con sottotitoli in italiano"
+            case .multi: p.subsNote = "Sottotitoli in più lingue: l'italiano è probabile, non garantito"
+            default: p.subsNote = p.releases.contains { $0.subsIta != .unknown } ? "Sottotitoli in italiano non garantiti in tutti i torrent" : "Sottotitoli in italiano non garantiti: il torrent non li indica"
+            }
+            return p
+        }
+        switch o { case .found(let p): return .found(add(p)); case .fewSeeds(let p): return .fewSeeds(add(p)); default: return o }
     }
 
     // MARK: Film
@@ -101,10 +125,10 @@ public struct Picker: Sendable {
             guard let e, e.notes.isEmpty else { return Plan([p]) }
             let better: Bool
             if mode == .quality {
-                let w = e.releases.min { rank($0).prefix(2).lexicographicallyPrecedes(rank($1).prefix(2)) }!
-                better = rank(p).prefix(2).lexicographicallyPrecedes(rank(w).prefix(2))
-            } else { better = e.releases.reduce(0) { $0 + seconds($1) } < seconds(p) * 0.7 }
-            return better ? Plan(e.releases, notes: ["Episodi singoli: \(mode == .quality ? "qualità più alta" : "più veloci") del pacchetto"]) : Plan([p])
+                let w = e.releases.min { rank($0).prefix(3).lexicographicallyPrecedes(rank($1).prefix(3)) }!
+                better = rank(p).prefix(3).lexicographicallyPrecedes(rank(w).prefix(3))
+            } else { better = faster(e.releases, than: p) }
+            return better ? Plan(e.releases, notes: ["Episodi singoli: \(e.releases.map(subs).min()! > subs(p) ? "sottotitoli migliori" : mode == .quality ? "qualità più alta" : "più veloci") del pacchetto"]) : Plan([p])
         }
         return combine(plan(mode.minSeeds), or: { plan(1) })
     }
@@ -123,8 +147,8 @@ public struct Picker: Sendable {
         }
         if let w = whole {
             let singlesBetter = missing.isEmpty && !few && (mode == .quality
-                ? rank(w).prefix(2).lexicographicallyPrecedes(rank(total.releases.min { rank($0).prefix(2).lexicographicallyPrecedes(rank($1).prefix(2)) }!).prefix(2))
-                : total.releases.reduce(0) { $0 + seconds($1) } < seconds(w) * 0.7)
+                ? rank(w).prefix(3).lexicographicallyPrecedes(rank(total.releases.min { rank($0).prefix(3).lexicographicallyPrecedes(rank($1).prefix(3)) }!).prefix(3))
+                : faster(total.releases, than: w))
             if !singlesBetter { return .found(Plan([w])) }
         }
         if total.releases.isEmpty { return .nothing }

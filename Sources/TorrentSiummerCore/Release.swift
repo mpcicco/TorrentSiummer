@@ -17,6 +17,10 @@ public struct Release: Sendable, Equatable {
     public let hdr: Bool, isCam: Bool, isUnplayable: Bool, isDubbed: Bool, isMulti: Bool
     public let languages: Set<String>
     public let content: Content
+    public let subsIta: Subs
+    /// Sottotitoli italiani secondo il nome: `multi` = più lingue senza dire quali, di solito c'è anche l'italiano.
+    public enum Subs: Int, Comparable, Sendable { case unknown, multi, declared
+        public static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue } }
 
     public init(name: String, link: String, size: Int64, seeds: Int, site: String = "") {
         self.name = name; self.link = link; self.size = size; self.seeds = seeds; self.site = site
@@ -65,6 +69,16 @@ public struct Release: Sendable, Equatable {
         isDubbed = audio.has(rx(#"\b(dubbed|dub|dublado|doppiato)\b"#))
         isMulti = audio.has(rx(#"\b(multi|dual( audio)?|dl(?= (1080|2160))|multi ?audio)\b"#))
         content = Self.parseContent(raw)
+        subsIta = Self.parseSubs(flat)
+    }
+
+    static func parseSubs(_ flat: String) -> Subs {
+        let ita = "(?:nu ?)?(?:ita|italian|italiano|italiani)", word = "(?:subs?|subbed|subtitles?|sottotitoli)"
+        let any = "(?:(?:nu ?)?(?:ita|italian|italiano|italiani|eng?|eg|english|fra?|fre|french|spa?|esp|spanish|ger|german|de|por|rus|jpn|jap|kor|chi|chn|hun|pol|swe|nl|dutch|nordic|forced))"
+        // "sub ita eng", "Eng Ger Ita Subs"; in "ITA ENG SUBS" l'italiano può essere solo l'audio.
+        if flat.has(rx("\\b(?:\\w*multi ?)?\(word)(?: \(any))*? \(ita)\\b|\\bsub ?ita\\b|\\bita ?subs?\\b(?! \(any)\\b)|\\b\(ita) \(word)\\b(?! \(any)\\b)")) { return .declared }
+        if flat.has(rx("\\b\(ita)(?: \(any))+ \(word)\\b(?! \(any)\\b)|\\b\(ita)(?: \(any))*(?: (?:[hx] ?26[45]|hevc|10 ?bit|ac3|e?ac3|dts|aac|[257] [01]|comm))+ \(word)\\b(?! \(any)\\b)|multi ?(?:dub |audio )?subs?\\b(?! \(any)\\b)|\\bmulti ?(?:language|lang)? subtitles\\b")) { return .multi }
+        return .unknown
     }
 
     static func technicalPart(_ flat: String) -> String {

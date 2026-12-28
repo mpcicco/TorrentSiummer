@@ -3,7 +3,8 @@ import Foundation
 public struct Request: Codable, Equatable, Identifiable, Sendable {
     public var id = UUID()
     public var title: Title, wanted: Wanted, mode: Mode, language: String?
-    public init(title: Title, wanted: Wanted, mode: Mode, language: String?) { self.title = title; self.wanted = wanted; self.mode = mode; self.language = language }
+    public var subsIta: Bool?   // facoltativo: gli avvisi già salvati non lo hanno
+    public init(title: Title, wanted: Wanted, mode: Mode, language: String?, subsIta: Bool = false) { self.title = title; self.wanted = wanted; self.mode = mode; self.language = language; self.subsIta = subsIta }
     public var label: String {
         switch wanted {
         case .unspecified: return title.name + (title.isSeries ? "" : title.year.map { " (\($0))" } ?? "")
@@ -26,12 +27,12 @@ public enum Finder {
     /// Le release trovate restano disponibili per ricalcolare la scelta (es. versione più leggera) senza cercare di nuovo.
     public struct Found: Sendable { public var request: Request; public var releases: [Release]
         public func outcome(maxSize: Int64? = nil) -> Outcome {
-            let p = Picker(title: request.title, mode: request.mode, language: request.language, maxSize: maxSize)
+            let p = Picker(title: request.title, mode: request.mode, language: request.language, subsIta: request.subsIta == true, maxSize: maxSize)
             switch request.wanted {
-            case .unspecified where !request.title.isSeries: return p.pickMovie(releases)
-            case .unspecified, .allSeasons: return p.pickSeasons(releases, request.title.seasons)
-            case .seasons(let s): return p.pickSeasons(releases, s)
-            case .episodes(let s, let e): return p.pickEpisodes(releases, season: s, e)
+            case .unspecified where !request.title.isSeries: return p.describeSubs(p.pickMovie(releases))
+            case .unspecified, .allSeasons: return p.describeSubs(p.pickSeasons(releases, request.title.seasons))
+            case .seasons(let s): return p.describeSubs(p.pickSeasons(releases, s))
+            case .episodes(let s, let e): return p.describeSubs(p.pickEpisodes(releases, season: s, e))
             }
         }
     }
@@ -45,6 +46,7 @@ public enum Finder {
         var names = [base]
         if let typed = t.typed.map({ titleTokens($0).joined(separator: " ") }), !typed.isEmpty, !base.hasPrefix(typed) { names.append(typed) }
         let lang = req.language == "ita" ? " ita" : ""
+        let subs = req.subsIta == true
         func two(_ n: Int) -> String { String(format: "%02d", n) }
 
         var queries: [String] = []
@@ -54,12 +56,14 @@ public enum Finder {
             case .unspecified where !t.isSeries:
                 let y = t.year.map { " \($0)" } ?? ""
                 queries += [n + y, n + y + " 2160p"]
-                if !lang.isEmpty { queries.append(n + lang) }
+                if !lang.isEmpty || subs { queries.append(n + " ita") }
             case .episodes(let s, let e): queries += e.map { "\(n) s\(two(s))e\(two($0))" + lang }
             case .seasons(let s): seasons = s; queries += s.flatMap { ["\(n) s\(two($0))" + lang, "\(n) season \($0)"] }
             case .allSeasons, .unspecified: seasons = t.seasons; queries += [n + " complete"] + t.seasons.map { "\(n) s\(two($0))" + lang }
             }
         }
+        // I sottotitoli italiani si trovano di solito nelle versioni con "ita" nel nome.
+        if subs, lang.isEmpty, t.isSeries { queries += queries.filter { $0.has(rx(#"s\d\d(e\d\d)?$"#)) }.map { $0 + " ita" } }
         if seasons.count > 1 { queries.append(base) }
         let r = await Engines.shared.search(queries)
         guard !r.answered.isEmpty else { throw FinderError.offline }
@@ -67,10 +71,11 @@ public enum Finder {
         var found = Found(request: req, releases: r.releases)
 
         // Episodi singoli solo dove possono battere il pacchetto: evita decine di ricerche inutili.
-        let p = Picker(title: req.title, mode: req.mode, language: req.language)
+        let p = Picker(title: req.title, mode: req.mode, language: req.language, subsIta: subs)
         var extra: [String] = []
         for s in seasons {
             if let b = p.pack(r.releases, s...s, seeds: req.mode.minSeeds),
+               !subs || b.subsIta == .declared,
                req.mode == .quality ? (b.resolution >= 2160 && b.source >= .webdl) : b.seeds >= 100 { continue }
             extra += (t.episodes[s] ?? []).map { "\(base) s\(two(s))e\(two($0))" + lang }
         }
