@@ -6,6 +6,7 @@ import SwiftUI
 /// Guida alla configurazione: controlla cosa manca e dice come rimediare.
 struct SetupView: View {
     @ObservedObject var hotKey: HotKey
+    @ObservedObject var cleaner: Cleaner
     let done: () -> Void
     @State private var s = Setup.check()
     @State private var test: String?
@@ -16,7 +17,7 @@ struct SetupView: View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Configura TorrentSiummer").font(.title.bold())
-                Text(s.ready ? "È tutto pronto." : "Completa i passaggi con il cerchio vuoto: si aggiornano da soli.").foregroundStyle(.secondary)
+                Text(s.ready ? "È tutto pronto." : "Completa i passaggi da 1 a 4 con il cerchio vuoto: si aggiornano da soli.").foregroundStyle(.secondary)
             }
             step(1, s.qBittorrent, "qBittorrent", s.qBittorrent ? "Installato." : "Scaricalo, trascinalo in Applicazioni e aprilo una volta.") {
                 if !s.qBittorrent { Button("Scarica qBittorrent") { NSWorkspace.shared.open(URL(string: "https://www.qbittorrent.org/download")!) } }
@@ -29,6 +30,17 @@ struct SetupView: View {
             }
             step(4, s.plugins > 0, "Plugin di ricerca", s.plugins > 0 ? "\(s.plugins) installati." : "In qBittorrent, scheda Ricerca: Estensioni ricerca… (in basso a destra) → Verifica aggiornamenti.") {
                 if s.plugins == 0, s.searchEngine { openButton }
+            }
+            step(5, cleaner.status == .active, "Cartella di film e serie (facoltativo)", cleaner.text) {
+                HStack {
+                    if cleaner.status == .needsRestart { Button("Riavvia qBittorrent") { cleaner.restart() } }
+                    if cleaner.status == .restarting { ProgressView().controlSize(.small) }
+                    if cleaner.folder == nil { Button("Scegli…") { cleaner.choose() } }
+                    else {
+                        Menu { Button("Cambia cartella…") { cleaner.choose() }; Button("Disattiva") { cleaner.folder = nil } } label: { Image(systemName: "ellipsis") }
+                            .menuIndicator(.hidden).accessibilityLabel("Altre opzioni")
+                    }
+                }.fixedSize().disabled(cleaner.status == .restarting)
             }
             Divider()
             HStack {
@@ -48,7 +60,8 @@ struct SetupView: View {
             }
         }
         .padding(24).frame(width: 560)
-        .onReceive(refresh) { _ in Task { s = await Task.detached { Setup.check() }.value } }
+        .onReceive(refresh) { _ in Task { s = await Task.detached { Setup.check() }.value; await cleaner.refresh() } }
+        .task { await cleaner.refresh() }
         .onDisappear { hotKey.stop() }
     }
 

@@ -1,14 +1,19 @@
 import AppKit
 import TorrentSiummerCore
 import SwiftUI
-import UserNotifications
 
-struct Watch: Codable, Identifiable { var id: UUID { request.id }; var request: Request; var available = false }
+struct Watch: Codable, Identifiable {
+    var id: UUID { request.id }
+    var request: Request, available = false
+    // Facoltativi: gli avvisi già salvati non li hanno.
+    var note: String?    // esito dell'ultimo controllo
+    var checked: Date?   // quando è stato fatto
+}
 
 struct Choice: Identifiable { let id = UUID(); let label: String; let run: @MainActor () -> Void }
 
 @MainActor final class Model: ObservableObject {
-    enum Phase { case typing, searching(String), message(icon: String, color: Color, title: String, lines: [String], choices: [Choice]) }
+    enum Phase { case typing, watching, searching(String), message(icon: String, color: Color, title: String, lines: [String], choices: [Choice]) }
 
     @Published var text = "" { didSet { if text != oldValue { suggest() } } }
     @Published var mode = Mode.quality   // a ogni apertura si riparte da qui
@@ -20,9 +25,16 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
     @Published var hint: String?
     @Published var focusTick = 0
     @Published private(set) var watches: [Watch] = []
+    @Published private(set) var checking: UUID?   // titolo in attesa che sta controllando ora
+    @Published var selectedWatch = 0
+    @Published private(set) var update: Updater.Update?   // versione più recente di questa
+    @Published private(set) var updating = false
+    @Published var notificationsOff = false   // macOS non mostra gli avvisi di TorrentSiummer
 
     var isVisible: () -> Bool = { true }, close: () -> Void = {}, notify: (String, String, UUID?) -> Void = { _, _, _ in }
+    var askNotifications: () -> Void = {}, openNotificationSettings: () -> Void = {}
     private var suggestTask: Task<Void, Never>?, job: Task<Void, Never>?, enterPending = false
+    private var updateChecked = Date.distantPast
     private let watchFile = Paths.data.appending(path: "attesa.json")
 
     nonisolated init() { Task { @MainActor in self.watches = (try? JSONDecoder().decode([Watch].self, from: Data(contentsOf: self.watchFile))) ?? [] } }
@@ -32,14 +44,14 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
         freeSpace = QBittorrent.freeSpace()
         if !isVisible(), !isBusy { reset(); mode = .quality }
     }
-    private var isBusy: Bool { if case .searching = phase { return true }; return false }
+    var isBusy: Bool { if case .searching = phase { return true }; return false }
     func reset() { job?.cancel(); phase = .typing; text = ""; suggestions = []; hint = nil }
 
     // MARK: Digitazione
 
     private func suggest() {
         suggestTask?.cancel(); selected = 0; hint = nil; enterPending = false
-        if case .message = phase { phase = .typing }
+        switch phase { case .message, .watching: phase = .typing; default: break }
         let q = Query(text)
         guard q.title.count >= 2 else { suggestions = []; return }
         suggestTask = Task {
@@ -62,6 +74,14 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
             case 123, 126: selectedChoice = max(0, selectedChoice - 1); return !c.isEmpty
             case 124, 125, 48: selectedChoice = c.isEmpty ? 0 : (selectedChoice + 1) % c.count; return !c.isEmpty
             case 36, 76: if c.indices.contains(selectedChoice) { c[selectedChoice].run() } else { reset(); close() }; return true
+            default: return false
+            }
+        }
+        if case .watching = phase {
+            switch k {
+            case 125, 48: selectedWatch = min(max(0, watches.count - 1), selectedWatch + 1); return true
+            case 126: selectedWatch = max(0, selectedWatch - 1); return true
+            case 36, 76: if watches.indices.contains(selectedWatch) { runWatch(watches[selectedWatch].id) }; return true
             default: return false
             }
         }
@@ -105,15 +125,17 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
     }
 
     private func decide(_ f: Finder.Found) {
-        switch f.outcome() {
+        let o = f.outcome()
+        record(o, f.request.id)
+        switch o {
         case .found(let p): checkSpace(p, f)
         case .fewSeeds(let p):
             show("tortoise", .orange, "C'è, ma con pochi seed", describe(p) + ["Sotto il minimo di \(f.request.mode.minSeeds) seed: può essere lento o non finire."],
-                 [Choice(label: "Scarica comunque") { self.checkSpace(p, f) }, watchChoice(f.request)], alert: true)
+                 [Choice(label: "Scarica comunque") { self.checkSpace(p, f) }, watchChoice(f.request, o)], alert: true)
         case .onlyCam:
-            show("video.slash", .red, "Non ho trovato nulla di decente", ["Di \(f.request.label) girano solo versioni registrate al cinema."], [watchChoice(f.request)], alert: true)
+            show("video.slash", .red, "Non ho trovato nulla di decente", ["Di \(f.request.label) girano solo versioni registrate al cinema."], [watchChoice(f.request, o)], alert: true)
         case .nothing:
-            show("magnifyingglass", .secondary, "Non ho trovato nulla", ["Nessuna versione di \(f.request.label) almeno in 1080p\(f.request.language == nil ? " in lingua originale" : " nella lingua richiesta")."], [watchChoice(f.request)], alert: true)
+            show("magnifyingglass", .secondary, "Non ho trovato nulla", ["Nessuna versione di \(f.request.label) almeno in 1080p\(f.request.language == nil ? " in lingua originale" : " nella lingua richiesta")."], [watchChoice(f.request, o)], alert: true)
         }
     }
 
@@ -157,23 +179,83 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
 
     // MARK: Avvisi
 
-    private func watchChoice(_ r: Request) -> Choice {
-        Choice(label: "Avvisami quando esce") { [self] in
-            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
-            if !watches.contains(where: { $0.request.title.id == r.title.id && $0.request.wanted == r.wanted }) { watches.append(Watch(request: r)); saveWatches() }
+    private func watchChoice(_ r: Request, _ o: Outcome) -> Choice {
+        let note = summary(o)
+        return Choice(label: "Avvisami quando esce") { [self] in
+            askNotifications()
+            if !watches.contains(where: { $0.request.title.id == r.title.id && $0.request.wanted == r.wanted }) { watches.append(Watch(request: r, note: note, checked: .now)); saveWatches() }
             show("bell.badge", .accentColor, "Ti avviso io", ["Controllo ogni 6 ore se \(r.label) esce in buona qualità."])
         }
     }
-    func removeWatch(_ id: UUID) { watches.removeAll { $0.id == id }; saveWatches() }
+    func toggleWatches() {
+        if case .watching = phase { phase = .typing } else if !isBusy { selectedWatch = 0; phase = .watching; askNotifications() }
+        focusTick += 1
+    }
+    func removeWatch(_ id: UUID) { watches.removeAll { $0.id == id }; selectedWatch = min(selectedWatch, max(0, watches.count - 1)); saveWatches() }
     func runWatch(_ id: UUID) { if let w = watches.first(where: { $0.id == id }) { start(w.request) } }
     private func saveWatches() { try? JSONEncoder().encode(watches).write(to: watchFile, options: .atomic) }
 
-    nonisolated func checkWatches() {
+    private func summary(_ o: Outcome) -> String {
+        switch o {
+        case .found(let p): return describe(p).dropFirst(p.releases.count == 1 ? 1 : 0).first ?? ""
+        case .fewSeeds: return "C'è, ma con pochi seed"
+        case .onlyCam: return "Solo versioni registrate al cinema"
+        case .nothing: return "Non ancora in buona qualità"
+        }
+    }
+
+    /// Annota l'esito di una ricerca, se riguarda un titolo in attesa.
+    private func record(_ o: Outcome, _ id: UUID) {
+        guard let i = watches.firstIndex(where: { $0.id == id }) else { return }
+        if case .found = o { watches[i].available = true } else { watches[i].available = false }
+        watches[i].note = summary(o); watches[i].checked = .now
+        saveWatches()
+    }
+
+    /// Da solo controlla i titoli non ancora usciti; a richiesta (`all`) aggiorna anche quelli già disponibili.
+    nonisolated func checkWatches(all: Bool = false) {
         Task { @MainActor in
-            for w in watches where !w.available {
-                guard let f = try? await Finder.find(w.request), case .found(let p) = f.outcome(), let i = watches.firstIndex(where: { $0.id == w.id }) else { continue }
-                watches[i].available = true; saveWatches()
-                notify("È uscito: \(w.request.label)", describe(p).dropFirst(p.releases.count == 1 ? 1 : 0).first ?? "", w.id)
+            guard checking == nil else { return }
+            defer { checking = nil }
+            for w in watches where all || !w.available {
+                guard watches.contains(where: { $0.id == w.id }) else { continue }   // tolto nel frattempo
+                checking = w.id
+                guard let f = try? await Finder.find(w.request), let now = watches.first(where: { $0.id == w.id }) else { continue }
+                let o = f.outcome()
+                record(o, w.id)
+                if case .found = o, !now.available { notify("È uscito: \(w.request.label)", summary(o), w.id) }
+            }
+        }
+    }
+
+    // MARK: Aggiornamenti
+
+    /// Una volta al giorno. Se GitHub non risponde riprova al prossimo giro, senza disturbare.
+    nonisolated func checkUpdate() {
+        Task { @MainActor in
+            guard !updating, updateChecked.timeIntervalSinceNow < -20 * 3600,
+                  let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String else { return }
+            do { update = try await Updater.check(current: v); updateChecked = .now } catch { return }
+            guard let u = update, UserDefaults.standard.string(forKey: "updateNotified") != u.version else { return }
+            UserDefaults.standard.set(u.version, forKey: "updateNotified")
+            if !isVisible() { notify("È disponibile TorrentSiummer \(u.version)", "Apri TorrentSiummer e premi Aggiorna.", nil) }
+        }
+    }
+
+    func installUpdate() {
+        guard let u = update, !updating, !isBusy else { return }
+        updating = true
+        Task {
+            do {
+                let app = Bundle.main.bundleURL
+                try await Updater.install(u, at: app)
+                while isBusy { try await Task.sleep(for: .milliseconds(300)) }   // non interrompe una ricerca iniziata nel frattempo
+                try Updater.relaunchAfterExit(app)
+                NSApp.terminate(nil)
+            } catch {
+                updating = false
+                show("exclamationmark.triangle", .orange, "Aggiornamento non riuscito", [error.localizedDescription],
+                     [Choice(label: "Riprova") { self.reset(); self.installUpdate() }, Choice(label: "Scarica dal sito") { NSWorkspace.shared.open(Updater.page); self.reset() }], alert: true)
             }
         }
     }

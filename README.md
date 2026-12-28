@@ -18,6 +18,7 @@ Basta scorrere cinquanta risultati per capire quale non è un falso, quanti seed
 - 🏆 **Sceglie bene.** 4K se c'è, mai sotto il 1080p, niente riprese dal cinema né falsi.
 - 📺 **Capisce le serie.** `titolo s2` e scarica la stagione intera.
 - 🔔 **Ti avvisa.** Non è ancora uscito in buona qualità? Continua a controllare lui.
+- 🧹 **Fa ordine.** Elimini un film dalla tua cartella e sparisce anche da qBittorrent.
 - 🤫 **Non disturba.** qBittorrent parte minimizzato e tu continui a fare altro.
 
 Gratis, senza account e senza abbonamenti.
@@ -47,6 +48,7 @@ curl -fsSL https://raw.githubusercontent.com/mpcicco/TorrentSiummer/main/install
 | **Python** | Premi *Installa Python* e conferma nella finestra di macOS. Sono gli strumenti gratuiti di Apple: il download può essere lungo. |
 | **Motore di ricerca** | In qBittorrent: menu *Visualizza → Motore di ricerca* (in inglese *View → Search Engine*). |
 | **Plugin di ricerca** | In qBittorrent, scheda *Ricerca*: *Estensioni ricerca…* in basso a destra, poi *Verifica aggiornamenti* (in inglese *Search plugins… → Check for updates*). Installa i plugin ufficiali. |
+| **Cartella di film e serie** | Facoltativo. Scegli la cartella dove tieni i download: quando elimini qualcosa da lì, viene tolto anche da qBittorrent. Serve riavviare qBittorrent una volta. |
 
 </details>
 
@@ -75,6 +77,8 @@ Mentre scrivi, le etichette sotto il campo mostrano cosa ha capito: audio, sotto
 
 **↑ ↓** scelgono il titolo, **Tab** passa da Qualità a Velocità, **Invio** scarica, **Esc** chiude.
 
+La **campanella** in basso a destra apre i titoli che stai aspettando: per ognuno vedi se è disponibile, in che qualità e quando è stato controllato. Un pallino verde indica che qualcosa è uscito.
+
 ## Come sceglie
 
 - **Qualità** (predefinita): 4K se c'è, altrimenti 1080p, con almeno 10 seed.
@@ -93,10 +97,11 @@ Ti chiede conferma solo se manca spazio sul disco o se i seed sono troppo pochi.
 | "Manca qualcosa per cercare" | Icona nella barra dei menu → *Configurazione…*: il cerchio vuoto indica cosa sistemare. |
 | "Nessuna fonte ha risposto" | Controlla la connessione. Alcune reti e alcuni provider bloccano i siti usati dai plugin. |
 | La scorciatoia non funziona | Forse la usa già un'altra app: cambiala in *Configurazione…*. |
+| Non arrivano gli avvisi | *Impostazioni di Sistema → Notifiche → TorrentSiummer*: attiva *Consenti notifiche*. |
 | Trova pochi risultati | Aggiungi altri plugin di ricerca in qBittorrent: li usa automaticamente. |
 | Non vedi l'icona nella barra dei menu | Su alcuni Mac la nasconde il notch: usa la scorciatoia o riapri l'app da Applicazioni. |
 
-**Aggiornare:** ripeti il comando di installazione. Impostazioni e titoli in attesa restano.
+**Aggiornare:** quando esce una nuova versione ti avvisa lui, e basta premere *Aggiorna*. Dalla 1.4.0 e precedenti ripeti una volta il comando di installazione. Impostazioni e titoli in attesa restano.
 
 **Disinstallare:** dall'icona nella barra dei menu togli la spunta ad *Avvia al login* e scegli *Esci*, poi sposta l'app nel Cestino. Per cancellare anche i dati, elimina la cartella `~/Library/Application Support/TorrentSiummer`.
 
@@ -104,8 +109,9 @@ Ti chiede conferma solo se manca spazio sul disco o se i seed sono troppo pochi.
 <summary><b>Cosa fa sul tuo Mac</b></summary>
 
 - **Parte al login**, perché la scorciatoia funzioni sempre. Si disattiva dal suo menu.
-- **Dati inviati:** il testo che scrivi va al catalogo pubblico [Cinemeta](https://v3-cinemeta.strem.io) per riconoscere il titolo, e poi ai siti dei tuoi plugin. Al catalogo arrivano anche i titoli dubbi letti nei nomi dei torrent trovati. Nient'altro: nessuna statistica.
-- **qBittorrent:** se lo avvia lui, imposta temporaneamente l'avvio minimizzato e rimette la tua scelta quando lo chiudi. Non modifica altro.
+- **Dati inviati:** il testo che scrivi va al catalogo pubblico [Cinemeta](https://v3-cinemeta.strem.io) per riconoscere il titolo, e poi ai siti dei tuoi plugin. Al catalogo arrivano anche i titoli dubbi letti nei nomi dei torrent trovati. Una volta al giorno chiede a GitHub se c'è una versione nuova. Nient'altro: nessuna statistica.
+- **qBittorrent:** se lo avvia lui, imposta temporaneamente l'avvio minimizzato e rimette la tua scelta quando lo chiudi. Se scegli la cartella di film e serie, attiva anche la sua interfaccia web, raggiungibile solo dal tuo Mac e con una password casuale; se la usi già, lascia le tue impostazioni.
+- **Titoli eliminati:** toglie il download dall'elenco di qBittorrent, senza mai cancellare file. Ignora ciò che sposti o rinomini e i dischi scollegati. Nome e magnet restano in `rimossi.json`, nella cartella dei dati.
 
 </details>
 
@@ -120,7 +126,7 @@ swift test               # prove automatiche
 ./build.sh --installa    # e la installa
 ```
 
-Per pubblicare una versione basta un tag: `git tag v1.4.1 && git push --tags`. GitHub compila l'app e la aggiunge alle release.
+Per pubblicare una versione basta un tag: `git tag v1.5.0 && git push --tags`. GitHub compila l'app e la aggiunge alle release: chi ha già l'app riceve l'avviso entro un giorno.
 
 </details>
 

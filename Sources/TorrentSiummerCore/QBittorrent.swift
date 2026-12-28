@@ -94,6 +94,17 @@ public enum QBittorrent {
         }
     }
 
+    /// Lo chiude e lo riapre in secondo piano, applicando nel mezzo `prepare`. false se non si è chiuso (per esempio chiede conferma).
+    @MainActor public static func restart(prepare: () -> Void) async -> Bool {
+        guard let app else { return false }
+        NSWorkspace.shared.runningApplications.filter { $0.bundleIdentifier == "org.qbittorrent.qBittorrent" }.forEach { $0.terminate() }
+        for _ in 0..<120 where isRunning() { try? await Task.sleep(for: .milliseconds(500)) }
+        guard !isRunning() else { return false }
+        try? await Task.sleep(for: .seconds(1))   // lascia finire `restoreWindowState`, che parte alla chiusura
+        prepare()
+        return (try? await launchHidden(app)) != nil
+    }
+
     /// Canale locale su cui qBittorrent riceve i torrent dalle altre sue copie. Usarlo direttamente
     /// evita di avviare una seconda copia, che ruberebbe il focus.
     static var socketPath: String {
