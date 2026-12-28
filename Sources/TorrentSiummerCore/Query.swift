@@ -18,6 +18,7 @@ public struct Query: Codable, Equatable, Sendable {
     public var title: String
     public var wanted: Wanted
     public var language: String?   // nil = lingua originale
+    public var subsEng = false     // "titolo sub eng": è già il normale, ma va tolto dal titolo
     public var subsIta = false     // "titolo sub ita": audio originale, sottotitoli in italiano
 
     private static let langs: [String: String] = [
@@ -29,7 +30,11 @@ public struct Query: Codable, Equatable, Sendable {
     private static let season = rx(#"\b(?:s|stagione |stagioni |season |seasons )(\d{1,2})((?: ?(?:-|,| e | s|,s|-s) ?\d{1,2})*)\b"#)
     private static let all = rx(#"\b(?:tutte le stagioni|tutte|serie completa|completa)\s*$"#)
 
-    private static let subs = rx(#"(?<=\S)[ ,]+(?:con |in )?(?:i )?(?:(?:sub|subs|subbed|sottotitoli|sottotitolat[oaie])[ -]?(?:in )?(?:ita|italiano|italiani|italian)|(?:ita|italian)[ -]?subs?|con sottotitoli|sottotitolat[oaie])(?![\p{L}\d])"#)
+    private static func subs(_ l: String) -> NSRegularExpression {
+        rx("(?<=\\S)[ ,]+(?:con |in )?(?:i )?(?:(?:sub|subs|subbed|sottotitoli|sottotitolat[oaie])[ -]?(?:in )?(?:\(l))|(?:\(l))[ -]?subs?)(?![\\p{L}\\d])")
+    }
+    private static let subsItaRx = subs("ita|italiano|italiani|italian"), subsEngRx = subs("eng|en|inglese|inglesi|english")
+    private static let subsBare = rx(#"(?<=\S)[ ,]+(?:con sottotitoli|sottotitolat[oaie])(?![\p{L}\d])"#)
 
     public init(title: String, wanted: Wanted = .unspecified, language: String? = nil) {
         self.title = title; self.wanted = wanted; self.language = language
@@ -37,14 +42,14 @@ public struct Query: Codable, Equatable, Sendable {
 
     public init(_ raw: String) {
         var s = raw.trimmingCharacters(in: .whitespaces)
-        language = nil; wanted = .unspecified
-        if s.has(Self.subs) { subsIta = true; s = s.removing(Self.subs, with: " ").trimmingCharacters(in: .whitespaces) }
-        var words = s.split(separator: " ").map(String.init)
-        if words.count > 1, let l = Self.langs[words.last!.lowercased()] {
-            language = l; words.removeLast()
-            if words.count > 1, words.last!.lowercased() == "in" { words.removeLast() }
-            s = words.joined(separator: " ")
+        title = ""; language = nil; wanted = .unspecified
+        func cut(_ r: NSRegularExpression) -> Bool {
+            guard s.has(r) else { return false }
+            s = s.removing(r, with: " ").trimmingCharacters(in: .whitespaces); return true
         }
+        subsIta = cut(Self.subsItaRx); subsEng = cut(Self.subsEngRx)
+        if !subsEng, !subsIta { subsIta = cut(Self.subsBare) }
+        takeLanguage(&s)
         if let m = s.groups(Self.episode).first {
             wanted = .episodes(season: Int(m[1]!)!, Self.expand(first: Int(m[2]!)!, rest: m[3] ?? ""))
             s = s.removing(Self.episode)
@@ -58,7 +63,35 @@ public struct Query: Codable, Equatable, Sendable {
         } else if s.has(Self.all), s.split(separator: " ").count > 1 {
             wanted = .allSeasons; s = s.removing(Self.all)
         }
+        if language == nil { takeLanguage(&s) }   // "dark ita s2"
         title = s.split(separator: " ").joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " ,-"))
+    }
+
+    /// La lingua dell'audio, se è l'ultima parola.
+    private mutating func takeLanguage(_ s: inout String) {
+        var words = s.split(separator: " ").map(String.init)
+        guard words.count > 1, let l = Self.langs[words.last!.lowercased()] else { return }
+        language = l; words.removeLast()
+        if words.count > 1, ["in", "audio"].contains(words.last!.lowercased()) { words.removeLast() }
+        s = words.joined(separator: " ")
+    }
+
+    /// Cosa è stato capito, da mostrare mentre si scrive. `asked` = richiesto con una parola, altrimenti è il valore normale.
+    public struct Tag: Equatable, Sendable { public let icon: String, text: String, asked: Bool }
+    public var tags: [Tag] {
+        guard !title.isEmpty else { return [] }
+        let names = ["ita": "italiano", "eng": "inglese", "fra": "francese", "spa": "spagnolo", "ger": "tedesco", "jpn": "giapponese"]
+        var t = [Tag(icon: "speaker.wave.2", text: "Audio " + (language.map { names[$0] ?? $0 } ?? "originale"), asked: language != nil)]
+        if subsIta { t.append(Tag(icon: "captions.bubble", text: "Sottotitoli in italiano", asked: true)) }
+        if subsEng { t.append(Tag(icon: "captions.bubble", text: "Sottotitoli in inglese, di solito inclusi", asked: true)) }
+        func list(_ n: [Int]) -> String { n.count > 2 && n.last! - n[0] == n.count - 1 ? "\(n[0])-\(n.last!)" : n.map(String.init).joined(separator: ", ") }
+        switch wanted {
+        case .unspecified: break
+        case .allSeasons: t.append(Tag(icon: "rectangle.stack", text: "Tutte le stagioni", asked: true))
+        case .seasons(let s): t.append(Tag(icon: "rectangle.stack", text: "Stagion\(s.count == 1 ? "e" : "i") \(list(s))", asked: true))
+        case .episodes(let s, let e): t.append(Tag(icon: "rectangle.stack", text: "Stagione \(s), episod\(e.count == 1 ? "io" : "i") \(list(e))", asked: true))
+        }
+        return t
     }
 
     /// "1", "-3" → 1,2,3 ; "1", ",3" → 1,3

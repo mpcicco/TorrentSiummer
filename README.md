@@ -71,6 +71,8 @@ curl -fsSL https://raw.githubusercontent.com/mpcicco/TorrentSiummer/main/install
 | `titolo s2e5` | Un solo episodio |
 | `titolo tutte` | Tutte le stagioni |
 
+Mentre scrivi, le etichette sotto il campo mostrano cosa ha capito: audio, sottotitoli e stagione. Se una non compare, quella parola è finita nel titolo.
+
 **↑ ↓** scelgono il titolo, **Tab** passa da Qualità a Velocità, **Invio** scarica, **Esc** chiude.
 
 ## Come sceglie
@@ -118,7 +120,7 @@ swift test               # prove automatiche
 ./build.sh --installa    # e la installa
 ```
 
-Per pubblicare una versione basta un tag: `git tag v1.3.1 && git push --tags`. GitHub compila l'app e la aggiunge alle release.
+Per pubblicare una versione basta un tag: `git tag v1.4.1 && git push --tags`. GitHub compila l'app e la aggiunge alle release.
 
 </details>
 

@@ -11,10 +11,12 @@ struct MainView: View {
                 Image(systemName: "magnifyingglass").font(.title2).foregroundStyle(.secondary)
                 TextField("Film o serie, es. the bear s2", text: $model.text)
                     .textFieldStyle(.plain).font(.system(size: 22)).focused($focused).disabled(isSearching)
-                Picker("Preferenza", selection: $model.mode) { ForEach(Mode.allCases, id: \.self) { Text($0.label).tag($0) } }
+                Text("Focus").font(.callout).foregroundStyle(.secondary).fixedSize().padding(.trailing, -4).accessibilityHidden(true)
+                Picker("Focus", selection: $model.mode) { ForEach(Mode.allCases, id: \.self) { Text($0.label).tag($0) } }
                     .pickerStyle(.segmented).labelsHidden().fixedSize().disabled(isSearching).help("Tab per cambiare")
             }
-            .padding(.horizontal, 18).padding(.vertical, 16)
+            .padding(.horizontal, 18).padding(.top, 16).padding(.bottom, tags.isEmpty ? 16 : 10)
+            if !tags.isEmpty { understood }
             content
             Divider()
             HStack {
@@ -33,6 +35,20 @@ struct MainView: View {
     }
 
     private var isSearching: Bool { if case .searching = model.phase { return true }; return false }
+
+    private var tags: [Query.Tag] { if case .typing = model.phase { return Query(model.text).tags }; return [] }
+
+    /// Cosa ha capito di quello che scrivi: in evidenza ciò che hai chiesto, in grigio il valore normale.
+    private var understood: some View {
+        HStack(spacing: 6) {
+            ForEach(tags, id: \.text) { t in
+                Label(t.text, systemImage: t.icon).font(.caption.weight(t.asked ? .semibold : .regular)).lineLimit(1)
+                    .foregroundStyle(t.asked ? Color.accentColor : .secondary)
+                    .padding(.horizontal, 9).padding(.vertical, 4)
+                    .background(t.asked ? Color.accentColor.opacity(0.16) : Color.primary.opacity(0.06), in: .capsule)
+            }
+        }.padding(.horizontal, 18).padding(.bottom, 12)
+    }
 
     @ViewBuilder private var content: some View {
         switch model.phase {
