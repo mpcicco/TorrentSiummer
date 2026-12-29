@@ -77,7 +77,7 @@ curl -fsSL https://raw.githubusercontent.com/mpcicco/TorrentSiummer/main/install
 
 Mentre scrivi, le etichette sotto il campo mostrano cosa ha capito: audio, sottotitoli e stagione. Se una non compare, quella parola è finita nel titolo.
 
-**↑ ↓** scelgono il titolo, **Tab** passa da Qualità a Velocità, **Invio** scarica, **Esc** chiude.
+**↑ ↓** scelgono il titolo (o cliccalo), **Tab** passa da Qualità a Velocità, **Invio** scarica quello scelto: finché non ne scegli uno non parte niente. **Esc** chiude.
 
 La **campanella** in basso a destra apre i titoli che stai aspettando: per ognuno vedi se è disponibile, in che qualità e quando è stato controllato. Un pallino verde indica che qualcosa è uscito.
 
@@ -130,7 +130,7 @@ swift test               # prove automatiche
 ./build.sh --installa    # e la installa
 ```
 
-Per pubblicare una versione basta un tag: `git tag v1.6.0 && git push --tags`. GitHub compila l'app e la aggiunge alle release: chi ha già l'app riceve l'avviso entro un giorno.
+Per pubblicare una versione basta un tag: `git tag v1.6.1 && git push --tags`. GitHub compila l'app e la aggiunge alle release: chi ha già l'app riceve l'avviso entro un giorno.
 
 </details>
 

@@ -19,7 +19,8 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
     @Published var mode = Mode.quality   // a ogni apertura si riparte da qui
     @Published private(set) var freeSpace = QBittorrent.freeSpace()
     @Published var suggestions: [Title] = []
-    @Published var selected = 0
+    @Published var selected: Int?   // nessuno finché non lo scegli tu
+    @Published private(set) var pickNeeded = false   // Invio premuto senza aver scelto
     @Published var selectedChoice = 0
     @Published var phase: Phase = .typing { didSet { selectedChoice = 0 } }
     @Published var hint: String?
@@ -33,7 +34,7 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
 
     var isVisible: () -> Bool = { true }, close: () -> Void = {}, notify: (String, String, UUID?) -> Void = { _, _, _ in }
     var askNotifications: () -> Void = {}, openNotificationSettings: () -> Void = {}
-    private var suggestTask: Task<Void, Never>?, job: Task<Void, Never>?, enterPending = false
+    private var suggestTask: Task<Void, Never>?, job: Task<Void, Never>?
     private var updateChecked = Date.distantPast
     private var checkingFiles = false, checkFilesAgain = false, fakes: [UUID: Request] = [:]
     private let watchFile = Paths.data.appending(path: "attesa.json")
@@ -51,7 +52,7 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
     // MARK: Digitazione
 
     private func suggest() {
-        suggestTask?.cancel(); selected = 0; hint = nil; enterPending = false
+        suggestTask?.cancel(); selected = nil; hint = nil; pickNeeded = false
         switch phase { case .message, .watching: phase = .typing; default: break }
         let q = Query(text)
         guard q.title.count >= 2 else { suggestions = []; return }
@@ -61,10 +62,12 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
             do {
                 let r = try await Catalog.search(q)
                 if Task.isCancelled { return }
+                // L'elenco può cambiare dopo la scelta: resta scelto lo stesso titolo, non la stessa riga.
+                let picked = selected.flatMap { suggestions.indices.contains($0) ? suggestions[$0].id : nil }
                 suggestions = Array(r.prefix(4))
+                selected = picked.flatMap { id in suggestions.firstIndex { $0.id == id } }
                 hint = r.isEmpty ? "Nessun titolo con questo nome" : nil
             } catch { if !Task.isCancelled { suggestions = []; hint = "Catalogo non raggiungibile, controlla la connessione" } }
-            if enterPending { enterPending = false; submit() }
         }
     }
 
@@ -89,15 +92,15 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
         guard case .typing = phase else { return k == 48 || k == 36 }
         switch k {
         case 48: mode = mode == .speed ? .quality : .speed; return true
-        case 125: selected = min(max(0, suggestions.count - 1), selected + 1); return true
-        case 126: selected = max(0, selected - 1); return true
-        case 36, 76: suggestions.isEmpty ? (enterPending = hint == nil) : submit(); return true
+        case 125: if !suggestions.isEmpty { selected = min(suggestions.count - 1, (selected ?? -1) + 1); pickNeeded = false }; return true
+        case 126: selected = selected.map { max(0, $0 - 1) }; return true
+        case 36, 76: if selected == nil { pickNeeded = !suggestions.isEmpty } else { submit() }; return true
         default: return false
         }
     }
 
     func submit() {
-        guard suggestions.indices.contains(selected) else { return }
+        guard let selected, suggestions.indices.contains(selected) else { return }
         let q = Query(text), t = suggestions[selected]
         if t.isSeries, q.wanted == .unspecified { return askSeason(t, q) }
         start(Request(title: t, wanted: q.wanted, mode: mode, language: q.language, subsIta: q.subsIta))

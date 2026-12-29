@@ -22,7 +22,10 @@ struct MainView: View {
             HStack {
                 if model.updating { updatePill }
                 else if model.update != nil, case .typing = model.phase, model.text.isEmpty { updatePill }
-                else if case .typing = model.phase, !model.suggestions.isEmpty { Text("↩ scarica    ↑↓ scegli    ⇥ velocità o qualità") }
+                else if case .typing = model.phase, !model.suggestions.isEmpty {
+                    if model.selected != nil { Text("↩ scarica    ↑↓ scegli    ⇥ velocità o qualità") }
+                    else { Text("↑↓ scegli un titolo").foregroundStyle(model.pickNeeded ? Color.orange : .secondary).fontWeight(model.pickNeeded ? .semibold : .regular) + Text("    ⇥ velocità o qualità") }
+                }
                 if case .watching = model.phase, !model.watches.isEmpty { Text(model.notificationsOff ? "Controllo da solo ogni 6 ore" : "Controllo da solo ogni 6 ore e ti avviso") }
                 Spacer()
                 Label("\(formatSize(model.freeSpace)) liberi", systemImage: "internaldrive")
