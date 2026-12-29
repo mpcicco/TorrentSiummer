@@ -1,15 +1,19 @@
 import AppKit
 import TorrentSiummerCore
 
-// `TorrentSiummer --cerca "the bear s2" [--qualita] [--scarica]` fa tutto da terminale, senza finestra.
+// `TorrentSiummer --cerca "the bear s2" [--qualita] [--scarica]`, o solo il titolo riconosciuto con `--titolo`: fa tutto da terminale, senza finestra.
 let args = CommandLine.arguments
 if let i = args.firstIndex(of: "--cerca"), i + 1 < args.count {
     let q = Query(args[i + 1]), mode: Mode = args.contains("--qualita") ? .quality : .speed
     Task {
         do {
             let t0 = Date()
-            guard let t = try await Catalog.search(q).first else { print("Titolo non riconosciuto"); exit(1) }
-            let f = try await Finder.find(Request(title: t, wanted: q.wanted, mode: mode, language: q.language, subsIta: q.subsIta))
+            guard let hit = try await Catalog.search(q).first else { print("Titolo non riconosciuto"); exit(1) }
+            let names = try? await Catalog.localNames([hit.id])[hit.id]
+            let t = q.localized(hit, names), language = q.audio(for: hit, names)
+            print("\(t.shown) · audio \(language ?? "originale")")
+            if args.contains("--titolo") { exit(0) }
+            let f = try await Finder.find(Request(title: t, wanted: q.wanted, mode: mode, language: language, subsIta: q.subsIta))
             print("\(f.request.label) · \(mode.label) · \(f.releases.count) risultati in \(Int(Date().timeIntervalSince(t0))) s")
             switch f.outcome() {
             case .found(let p), .fewSeeds(let p):

@@ -68,7 +68,10 @@ curl -fsSL https://raw.githubusercontent.com/mpcicco/TorrentSiummer/main/install
 | Scrivi | Ottieni |
 |---|---|
 | `nosferatu 1922` | Il film di quell'anno |
-| `titolo ita` | La versione in italiano (altrimenti: lingua originale) |
+| `il diavolo veste prada` | La versione in italiano: l'audio segue la lingua in cui scrivi il titolo (anche francese, spagnolo e tedesco) |
+| `the devil wears prada` | La versione in lingua originale |
+| `titolo ita` | La versione in italiano, comunque sia scritto il titolo |
+| `titolo in lingua originale` | L'audio originale, anche se il titolo è scritto in italiano |
 | `titolo sub ita` | Audio originale, con precedenza a chi ha i sottotitoli in italiano |
 | `titolo s2` | La stagione 2 |
 | `titolo s1-3` | Le stagioni da 1 a 3 |
@@ -112,7 +115,7 @@ Ti chiede conferma solo se manca spazio sul disco o se i seed sono troppo pochi.
 <summary><b>Cosa fa sul tuo Mac</b></summary>
 
 - **Parte al login**, perché la scorciatoia funzioni sempre. Si disattiva dal suo menu.
-- **Dati inviati:** il testo che scrivi va al catalogo pubblico [Cinemeta](https://v3-cinemeta.strem.io) per riconoscere il titolo, e poi ai siti dei tuoi plugin. Al catalogo arrivano anche i titoli dubbi letti nei nomi dei torrent trovati. Una volta al giorno chiede a GitHub se c'è una versione nuova. Nient'altro: nessuna statistica.
+- **Dati inviati:** il testo che scrivi va al catalogo pubblico [Cinemeta](https://v3-cinemeta.strem.io) per riconoscere il titolo, e poi ai siti dei tuoi plugin. Al catalogo arrivano anche i titoli dubbi letti nei nomi dei torrent trovati. I codici IMDb dei titoli suggeriti vanno a [Wikidata](https://www.wikidata.org) per avere i titoli tradotti. Una volta al giorno chiede a GitHub se c'è una versione nuova. Nient'altro: nessuna statistica.
 - **qBittorrent:** se lo avvia lui, imposta temporaneamente l'avvio minimizzato e rimette la tua scelta quando lo chiudi. Se scegli la cartella di film e serie o attivi il blocco dei falsi, attiva anche la sua interfaccia web, raggiungibile solo dal tuo Mac e con una password casuale; se la usi già, lascia le tue impostazioni.
 - **Titoli eliminati:** toglie il download dall'elenco di qBittorrent, senza mai cancellare file. Ignora ciò che sposti o rinomini e i dischi scollegati. Nome e magnet restano in `rimossi.json`, nella cartella dei dati.
 - **Falsi:** toglie il torrent insieme a ciò che ha scaricato, ma solo se lo ha appena aggiunto TorrentSiummer.
@@ -130,7 +133,7 @@ swift test               # prove automatiche
 ./build.sh --installa    # e la installa
 ```
 
-Per pubblicare una versione basta un tag: `git tag v1.6.1 && git push --tags`. GitHub compila l'app e la aggiunge alle release: chi ha già l'app riceve l'avviso entro un giorno.
+Per pubblicare una versione basta un tag: `git tag v1.7.0 && git push --tags`. GitHub compila l'app e la aggiunge alle release: chi ha già l'app riceve l'avviso entro un giorno.
 
 </details>
 

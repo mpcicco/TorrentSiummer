@@ -21,6 +21,8 @@ public struct Query: Codable, Equatable, Sendable {
     public var subsEng = false     // "titolo sub eng": è già il normale, ma va tolto dal titolo
     public var subsIta = false     // "titolo sub ita": audio originale, sottotitoli in italiano
 
+    public var original = false    // "titolo in lingua originale": non dedurre l'audio da come è scritto il titolo
+
     private static let langs: [String: String] = [
         "ita": "ita", "italiano": "ita", "italian": "ita", "eng": "eng", "inglese": "eng", "english": "eng",
         "fra": "fra", "francese": "fra", "spa": "spa", "spagnolo": "spa", "ger": "ger", "tedesco": "ger", "giapponese": "jpn", "jpn": "jpn",
@@ -36,6 +38,8 @@ public struct Query: Codable, Equatable, Sendable {
     private static let subsItaRx = subs("ita|italiano|italiani|italian"), subsEngRx = subs("eng|en|inglese|inglesi|english")
     private static let subsBare = rx(#"(?<=\S)[ ,]+(?:con sottotitoli|sottotitolat[oaie])(?![\p{L}\d])"#)
 
+    private static let originalRx = rx(#"(?<=\S)[ ,]+(?:in (?:lingua |audio )?|con audio |audio |lingua )originale(?![\p{L}\d])"#)
+
     public init(title: String, wanted: Wanted = .unspecified, language: String? = nil) {
         self.title = title; self.wanted = wanted; self.language = language
     }
@@ -49,6 +53,7 @@ public struct Query: Codable, Equatable, Sendable {
         }
         subsIta = cut(Self.subsItaRx); subsEng = cut(Self.subsEngRx)
         if !subsEng, !subsIta { subsIta = cut(Self.subsBare) }
+        original = cut(Self.originalRx)
         takeLanguage(&s)
         if let m = s.groups(Self.episode).first {
             wanted = .episodes(season: Int(m[1]!)!, Self.expand(first: Int(m[2]!)!, rest: m[3] ?? ""))
@@ -78,10 +83,12 @@ public struct Query: Codable, Equatable, Sendable {
 
     /// Cosa è stato capito, da mostrare mentre si scrive. `asked` = richiesto con una parola, altrimenti è il valore normale.
     public struct Tag: Equatable, Sendable { public let icon: String, text: String, asked: Bool }
-    public var tags: [Tag] {
+    public var tags: [Tag] { tags(deduced: nil) }
+    /// `deduced` = lingua ricavata dal titolo, vedi `audio(for:_:)`.
+    public func tags(deduced: String?) -> [Tag] {
         guard !title.isEmpty else { return [] }
         let names = ["ita": "italiano", "eng": "inglese", "fra": "francese", "spa": "spagnolo", "ger": "tedesco", "jpn": "giapponese"]
-        var t = [Tag(icon: "speaker.wave.2", text: "Audio " + (language.map { names[$0] ?? $0 } ?? "originale"), asked: language != nil)]
+        var t = [Tag(icon: "speaker.wave.2", text: "Audio " + ((language ?? deduced).map { names[$0] ?? $0 } ?? "originale") + (language == nil && deduced != nil ? ", dal titolo" : ""), asked: language != nil || deduced != nil || original)]
         if subsIta { t.append(Tag(icon: "captions.bubble", text: "Sottotitoli in italiano", asked: true)) }
         if subsEng { t.append(Tag(icon: "captions.bubble", text: "Sottotitoli in inglese, di solito inclusi", asked: true)) }
         func list(_ n: [Int]) -> String { n.count > 2 && n.last! - n[0] == n.count - 1 ? "\(n[0])-\(n.last!)" : n.map(String.init).joined(separator: ", ") }

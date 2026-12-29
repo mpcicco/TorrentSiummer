@@ -4,6 +4,7 @@ import Foundation
 public struct Title: Codable, Equatable, Identifiable, Sendable {
     public var id: String, name: String, isSeries: Bool, year: Int?, poster: String?
     public var typed: String? = nil        // come l'ha scritto l'utente, es. titolo italiano
+    public var local: String? = nil        // titolo nella lingua dell'audio, solo se diverso da `name`: vedi `LocalNames`
     public var country: String? = nil, released: Date? = nil, runtime: Int? = nil
     public var episodes: [Int: [Int]] = [:] // stagione → episodi già usciti
     // Ricavati dal catalogo guardando i torrent trovati, vedi `Catalog.clarify`. Facoltativi: gli avvisi già salvati non li hanno.
@@ -14,6 +15,9 @@ public struct Title: Codable, Equatable, Identifiable, Sendable {
     public init(id: String, name: String, isSeries: Bool, year: Int?, poster: String? = nil) {
         self.id = id; self.name = name; self.isSeries = isSeries; self.year = year; self.poster = poster
     }
+    /// Il nome da mostrare: quello nella lingua dell'audio, se si conosce.
+    public var shown: String { local ?? name }
+    public mutating func setLocal(_ n: String?) { local = n.flatMap { titleTokens($0).isEmpty || titleTokens($0) == titleTokens(name) ? nil : $0 } }
     public var seasons: [Int] { episodes.keys.filter { $0 > 0 }.sorted() }
 
     /// Lingue parlate plausibili in base al Paese; vuoto = sconosciute.

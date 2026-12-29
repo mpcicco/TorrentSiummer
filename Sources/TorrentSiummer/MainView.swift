@@ -72,7 +72,7 @@ struct MainView: View {
     private var isWatching: Bool { if case .watching = model.phase { return true }; return false }
     private var isSearching: Bool { if case .searching = model.phase { return true }; return false }
 
-    private var tags: [Query.Tag] { if case .typing = model.phase { return Query(model.text).tags }; return [] }
+    private var tags: [Query.Tag] { if case .typing = model.phase { return Query(model.text).tags(deduced: model.deduced) }; return [] }
 
     /// Cosa ha capito di quello che scrivi: in evidenza ciò che hai chiesto, in grigio il valore normale.
     private var understood: some View {
@@ -199,8 +199,8 @@ struct MainView: View {
             HStack(spacing: 12) {
                 poster(t)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(t.name).fontWeight(.medium).lineLimit(1)
-                    Text((t.isSeries ? "Serie" : "Film") + (t.year.map { "  ·  \($0)" } ?? "")).font(.caption).foregroundStyle(.secondary)
+                    Text(t.shown).fontWeight(.medium).lineLimit(1)
+                    Text((t.isSeries ? "Serie" : "Film") + (t.year.map { "  ·  \($0)" } ?? "") + (t.local == nil ? "" : "  ·  \(t.name)")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
             }

@@ -7,10 +7,10 @@ public struct Request: Codable, Equatable, Identifiable, Sendable {
     public init(title: Title, wanted: Wanted, mode: Mode, language: String?, subsIta: Bool = false) { self.title = title; self.wanted = wanted; self.mode = mode; self.language = language; self.subsIta = subsIta }
     public var label: String {
         switch wanted {
-        case .unspecified: return title.name + (title.isSeries ? "" : title.year.map { " (\($0))" } ?? "")
-        case .allSeasons: return "\(title.name), tutte le stagioni"
-        case .seasons(let s): return "\(title.name), stagion\(s.count == 1 ? "e" : "i") " + s.map(String.init).joined(separator: ", ")
-        case .episodes(let s, let e): return "\(title.name) \(s)×" + e.map(String.init).joined(separator: ", ")
+        case .unspecified: return title.shown + (title.isSeries ? "" : title.year.map { " (\($0))" } ?? "")
+        case .allSeasons: return "\(title.shown), tutte le stagioni"
+        case .seasons(let s): return "\(title.shown), stagion\(s.count == 1 ? "e" : "i") " + s.map(String.init).joined(separator: ", ")
+        case .episodes(let s, let e): return "\(title.shown) \(s)×" + e.map(String.init).joined(separator: ", ")
         }
     }
 }
@@ -44,7 +44,7 @@ public enum Finder {
         let t = req.title
         let base = titleTokens(t.name).joined(separator: " ")
         var names = [base]
-        if let typed = t.typed.map({ titleTokens($0).joined(separator: " ") }), !typed.isEmpty, !base.hasPrefix(typed) { names.append(typed) }
+        for n in [t.local, t.typed].compactMap({ $0 }).map({ titleTokens($0).joined(separator: " ") }) where !n.isEmpty && !names.contains(where: { $0.hasPrefix(n) }) { names.append(n) }
         let lang = req.language == "ita" ? " ita" : ""
         let subs = req.subsIta == true
         func two(_ n: Int) -> String { String(format: "%02d", n) }

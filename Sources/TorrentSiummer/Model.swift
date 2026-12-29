@@ -35,6 +35,7 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
     var isVisible: () -> Bool = { true }, close: () -> Void = {}, notify: (String, String, UUID?) -> Void = { _, _, _ in }
     var askNotifications: () -> Void = {}, openNotificationSettings: () -> Void = {}
     private var suggestTask: Task<Void, Never>?, job: Task<Void, Never>?
+    private var names: [String: LocalNames] = [:]   // codice IMDb → titoli tradotti già chiesti
     private var updateChecked = Date.distantPast
     private var checkingFiles = false, checkFilesAgain = false, fakes: [UUID: Request] = [:]
     private let watchFile = Paths.data.appending(path: "attesa.json")
@@ -64,11 +65,28 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
                 if Task.isCancelled { return }
                 // L'elenco può cambiare dopo la scelta: resta scelto lo stesso titolo, non la stessa riga.
                 let picked = selected.flatMap { suggestions.indices.contains($0) ? suggestions[$0].id : nil }
-                suggestions = Array(r.prefix(4))
+                suggestions = r.prefix(4).map { q.localized($0, names[$0.id]) }
                 selected = picked.flatMap { id in suggestions.firstIndex { $0.id == id } }
                 hint = r.isEmpty ? "Nessun titolo con questo nome" : nil
+                // I titoli tradotti arrivano dopo: l'elenco si vede subito, le righe restano le stesse.
+                await learn(suggestions.map(\.id))
+                if !Task.isCancelled { suggestions = suggestions.map { q.localized($0, names[$0.id]) } }
             } catch { if !Task.isCancelled { suggestions = []; hint = "Catalogo non raggiungibile, controlla la connessione" } }
         }
+    }
+
+    /// Chiede i titoli tradotti che non conosce ancora; se non arrivano si va avanti senza.
+    private func learn(_ ids: [String]) async {
+        let ask = ids.filter { names[$0] == nil }
+        guard !ask.isEmpty, let found = try? await Catalog.localNames(ask) else { return }
+        for id in ask { names[id] = found[id] ?? LocalNames() }
+    }
+
+    /// La lingua ricavata da come è scritto il titolo scelto, o il primo dell'elenco.
+    var deduced: String? {
+        let q = Query(text)
+        guard q.language == nil, let t = selected.flatMap({ suggestions.indices.contains($0) ? suggestions[$0] : nil }) ?? suggestions.first else { return nil }
+        return q.audio(for: t, names[t.id])
     }
 
     /// true = tasto gestito
@@ -102,18 +120,26 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
     func submit() {
         guard let selected, suggestions.indices.contains(selected) else { return }
         let q = Query(text), t = suggestions[selected]
-        if t.isSeries, q.wanted == .unspecified { return askSeason(t, q) }
-        start(Request(title: t, wanted: q.wanted, mode: mode, language: q.language, subsIta: q.subsIta))
+        if names[t.id] != nil { return go(t, q) }
+        // Scelto prima che arrivassero i titoli tradotti: servono per capire la lingua.
+        phase = .searching(t.shown)
+        job = Task { await learn([t.id]); if !Task.isCancelled { go(t, q) } }
     }
 
-    private func askSeason(_ t: Title, _ q: Query) {
-        phase = .searching("Leggo le stagioni di \(t.name)")
+    private func go(_ t: Title, _ q: Query) {
+        let l = q.audio(for: t, names[t.id]), t = q.localized(t, names[t.id])
+        if t.isSeries, q.wanted == .unspecified { return askSeason(t, q, l) }
+        start(Request(title: t, wanted: q.wanted, mode: mode, language: l, subsIta: q.subsIta))
+    }
+
+    private func askSeason(_ t: Title, _ q: Query, _ language: String?) {
+        phase = .searching("Leggo le stagioni di \(t.shown)")
         job = Task {
             let d = (try? await Catalog.details(t)) ?? t
             if Task.isCancelled { return }
-            guard !d.seasons.isEmpty else { return show("exclamationmark.circle", .orange, "Stagioni sconosciute", ["Scrivila tu, per esempio “\(t.name) s1”."]) }
-            func go(_ l: String, _ w: Wanted) -> Choice { Choice(label: l) { [self] in start(Request(title: d, wanted: w, mode: mode, language: q.language, subsIta: q.subsIta)) } }
-            show("rectangle.stack", .accentColor, "Quale stagione di \(t.name)?", [], d.seasons.reversed().map { go("\($0)", .seasons([$0])) } + (d.seasons.count > 1 ? [go("Tutte", .allSeasons)] : []))
+            guard !d.seasons.isEmpty else { return show("exclamationmark.circle", .orange, "Stagioni sconosciute", ["Scrivila tu, per esempio “\(t.shown) s1”."]) }
+            func go(_ l: String, _ w: Wanted) -> Choice { Choice(label: l) { [self] in start(Request(title: d, wanted: w, mode: mode, language: language, subsIta: q.subsIta)) } }
+            show("rectangle.stack", .accentColor, "Quale stagione di \(t.shown)?", [], d.seasons.reversed().map { go("\($0)", .seasons([$0])) } + (d.seasons.count > 1 ? [go("Tutte", .allSeasons)] : []))
         }
     }
 
@@ -137,10 +163,16 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
             show("tortoise", .orange, "C'è, ma con pochi seed", describe(p) + ["Sotto il minimo di \(f.request.mode.minSeeds) seed: può essere lento o non finire."],
                  [Choice(label: "Scarica comunque") { self.checkSpace(p, f) }, watchChoice(f.request, o)], alert: true)
         case .onlyCam:
-            show("video.slash", .red, "Non ho trovato nulla di decente", ["Di \(f.request.label) girano solo versioni registrate al cinema."], [watchChoice(f.request, o)], alert: true)
+            show("video.slash", .red, "Non ho trovato nulla di decente", ["Di \(f.request.label) girano solo versioni registrate al cinema."], originalChoice(f.request) + [watchChoice(f.request, o)], alert: true)
         case .nothing:
-            show("magnifyingglass", .secondary, "Non ho trovato nulla", ["Nessuna versione di \(f.request.label) almeno in 1080p\(f.request.language == nil ? " in lingua originale" : " nella lingua richiesta")."], [watchChoice(f.request, o)], alert: true)
+            show("magnifyingglass", .secondary, "Non ho trovato nulla", ["Nessuna versione di \(f.request.label) almeno in 1080p\(f.request.language == nil ? " in lingua originale" : " nella lingua richiesta")."], originalChoice(f.request) + [watchChoice(f.request, o)], alert: true)
         }
+    }
+
+    /// Se nella lingua voluta non c'è, propone quella originale.
+    private func originalChoice(_ r: Request) -> [Choice] {
+        guard let l = r.language, !r.title.originalLanguages.contains(l) else { return [] }
+        return [Choice(label: "Cerca in lingua originale") { self.start(Request(title: r.title, wanted: r.wanted, mode: r.mode, language: nil, subsIta: r.subsIta == true)) }]
     }
 
     private func checkSpace(_ p: Plan, _ f: Finder.Found) {

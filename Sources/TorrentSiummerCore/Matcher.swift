@@ -22,8 +22,8 @@ struct Matcher: Sendable {
     init(_ title: Title) {
         self.title = title
         var n = [titleTokens(title.name)]
-        // Il testo digitato vale come titolo alternativo, ma non se è solo un pezzo del nome.
-        if let t = title.typed.map(titleTokens), !t.isEmpty, !n[0].starts(with: t) { n.append(t) }
+        // Il titolo tradotto e il testo digitato valgono come titoli alternativi, ma non se sono solo un pezzo di un altro nome.
+        for t in [title.local, title.typed].compactMap({ $0 }).map(titleTokens) where !t.isEmpty && !n.contains(where: { $0.starts(with: t) }) { n.append(t) }
         // "Dead Reckoning Part One" gira anche senza "Part One".
         for x in n where Self.core(x).count >= 2 && Self.core(x) != x { n.append(Self.core(x)) }
         names = n.filter { !$0.isEmpty }.map(Name.init)
