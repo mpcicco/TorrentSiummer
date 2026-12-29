@@ -86,7 +86,8 @@ public actor Engines {
             let k = r.infoHash ?? r.link
             if let old = byKey[k] { byKey[k]!.seeds = max(old.seeds, r.seeds) } else { byKey[k] = r }
         }
-        return Result(releases: Array(byKey.values), answered: ok)
+        let fakes = Set(await FileCheck.shared.fakes)
+        return Result(releases: byKey.values.filter { !fakes.contains($0.infoHash ?? $0.link) }, answered: ok)
     }
 
     /// nil = la fonte non ha risposto.

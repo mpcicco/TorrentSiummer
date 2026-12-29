@@ -19,6 +19,7 @@ Basta scorrere cinquanta risultati per capire quale non è un falso, quanti seed
 - 📺 **Capisce le serie.** `titolo s2` e scarica la stagione intera.
 - 🔔 **Ti avvisa.** Non è ancora uscito in buona qualità? Continua a controllare lui.
 - 🧹 **Fa ordine.** Elimini un film dalla tua cartella e sparisce anche da qBittorrent.
+- 🛡️ **Blocca i falsi.** Se nel torrent c'è un programma o un archivio al posto del video, lo toglie e ti avvisa.
 - 🤫 **Non disturba.** qBittorrent parte minimizzato e tu continui a fare altro.
 
 Gratis, senza account e senza abbonamenti.
@@ -49,6 +50,7 @@ curl -fsSL https://raw.githubusercontent.com/mpcicco/TorrentSiummer/main/install
 | **Motore di ricerca** | In qBittorrent: menu *Visualizza → Motore di ricerca* (in inglese *View → Search Engine*). |
 | **Plugin di ricerca** | In qBittorrent, scheda *Ricerca*: *Estensioni ricerca…* in basso a destra, poi *Verifica aggiornamenti* (in inglese *Search plugins… → Check for updates*). Installa i plugin ufficiali. |
 | **Cartella di film e serie** | Facoltativo. Scegli la cartella dove tieni i download: quando elimini qualcosa da lì, viene tolto anche da qBittorrent. Serve riavviare qBittorrent una volta. |
+| **Blocco dei falsi** | Facoltativo. Premi *Attiva* e riavvia qBittorrent una volta. Se hai scelto la cartella è già attivo. |
 
 </details>
 
@@ -86,6 +88,7 @@ La **campanella** in basso a destra apre i titoli che stai aspettando: per ognun
 - **Scarta** le versioni registrate al cinema, i falsi, i video troppo compressi e i formati che molte TV non leggono (AV1, 3D, dischi interi).
 - **Sottotitoli in italiano**: se li chiedi, contano più della risoluzione. Se nessun torrent li indica prende comunque il migliore e te lo dice: a volte ci sono anche se il nome non lo scrive.
 - **Riconosce i nomi scritti male**: refusi, titoli tradotti, siti e sigle nel nome, anno mancante. Nel dubbio chiede al catalogo se è la stessa opera o un'altra dal nome simile.
+- **Controlla cosa c'è dentro**: il nome può mentire, i file no. Appena qBittorrent ne conosce l'elenco, i file che non sono video, audio, sottotitoli, testi o immagini non vengono scaricati. Se il video manca, il torrent viene tolto, non verrà più proposto e puoi cercarne un altro. Vale solo per i download avviati da TorrentSiummer.
 - **Per le serie** preferisce la stagione completa. Passa ai singoli episodi solo se sono migliori o più veloci.
 
 Ti chiede conferma solo se manca spazio sul disco o se i seed sono troppo pochi. Segue regole fisse scritte nel codice: non usa l'intelligenza artificiale.
@@ -110,8 +113,9 @@ Ti chiede conferma solo se manca spazio sul disco o se i seed sono troppo pochi.
 
 - **Parte al login**, perché la scorciatoia funzioni sempre. Si disattiva dal suo menu.
 - **Dati inviati:** il testo che scrivi va al catalogo pubblico [Cinemeta](https://v3-cinemeta.strem.io) per riconoscere il titolo, e poi ai siti dei tuoi plugin. Al catalogo arrivano anche i titoli dubbi letti nei nomi dei torrent trovati. Una volta al giorno chiede a GitHub se c'è una versione nuova. Nient'altro: nessuna statistica.
-- **qBittorrent:** se lo avvia lui, imposta temporaneamente l'avvio minimizzato e rimette la tua scelta quando lo chiudi. Se scegli la cartella di film e serie, attiva anche la sua interfaccia web, raggiungibile solo dal tuo Mac e con una password casuale; se la usi già, lascia le tue impostazioni.
+- **qBittorrent:** se lo avvia lui, imposta temporaneamente l'avvio minimizzato e rimette la tua scelta quando lo chiudi. Se scegli la cartella di film e serie o attivi il blocco dei falsi, attiva anche la sua interfaccia web, raggiungibile solo dal tuo Mac e con una password casuale; se la usi già, lascia le tue impostazioni.
 - **Titoli eliminati:** toglie il download dall'elenco di qBittorrent, senza mai cancellare file. Ignora ciò che sposti o rinomini e i dischi scollegati. Nome e magnet restano in `rimossi.json`, nella cartella dei dati.
+- **Falsi:** toglie il torrent insieme a ciò che ha scaricato, ma solo se lo ha appena aggiunto TorrentSiummer.
 
 </details>
 
@@ -126,7 +130,7 @@ swift test               # prove automatiche
 ./build.sh --installa    # e la installa
 ```
 
-Per pubblicare una versione basta un tag: `git tag v1.5.0 && git push --tags`. GitHub compila l'app e la aggiunge alle release: chi ha già l'app riceve l'avviso entro un giorno.
+Per pubblicare una versione basta un tag: `git tag v1.6.0 && git push --tags`. GitHub compila l'app e la aggiunge alle release: chi ha già l'app riceve l'avviso entro un giorno.
 
 </details>
 

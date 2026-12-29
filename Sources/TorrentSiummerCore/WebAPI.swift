@@ -5,7 +5,8 @@ import Foundation
 /// Risponde solo da questo Mac, con una password casuale. Si imposta a qBittorrent spento: da aperto riscriverebbe il file.
 public struct WebAPI: Sendable {
     struct Access: Codable, Equatable { var port: Int, password: String }
-    struct Torrent: Decodable, Sendable { var hash: String, name: String, content_path: String, state: String, magnet_uri: String? }
+    struct Torrent: Decodable, Sendable { var hash: String, name: String, content_path: String, state: String, magnet_uri: String?, added_on: Double?, infohash_v1: String? }
+    struct File: Decodable, Sendable { var index: Int, name: String, size: Int64 }
 
     static let user = "torrentsiummer"
     static let header = "[Preferences]"
@@ -79,7 +80,7 @@ public struct WebAPI: Sendable {
         password = Self.value(ini, #"WebUI\Username"#) == Self.user ? Self.access(accessFile)?.password : nil
     }
 
-    private func call(_ path: String, _ form: [String: String]? = nil) async throws -> Data {
+    func call(_ path: String, _ form: [String: String]? = nil) async throws -> Data {
         func once() async throws -> (Data, Int) {
             var r = URLRequest(url: URL(string: path, relativeTo: base)!)
             if let form { r.httpMethod = "POST"; r.httpBody = Self.encode(form) }
@@ -101,8 +102,11 @@ public struct WebAPI: Sendable {
     }
 
     func torrents() async throws -> [Torrent] { try JSONDecoder().decode([Torrent].self, from: await call("torrents/info")) }
-    /// Toglie il download dall'elenco. Non cancella mai file.
-    func remove(_ hash: String) async throws { _ = try await call("torrents/delete", ["hashes": hash, "deleteFiles": "false"]) }
+    /// Toglie il download dall'elenco. I file si cancellano solo per i falsi appena aggiunti da TorrentSiummer.
+    func remove(_ hash: String, files: Bool = false) async throws { _ = try await call("torrents/delete", ["hashes": hash, "deleteFiles": files ? "true" : "false"]) }
+    func files(_ hash: String) async throws -> [File] { try JSONDecoder().decode([File].self, from: await call("torrents/files?hash=\(hash)")) }
+    /// Non scarica questi file del torrent.
+    func skip(_ hash: String, _ files: [Int]) async throws { _ = try await call("torrents/filePrio", ["hash": hash, "id": files.map(String.init).joined(separator: "|"), "priority": "0"]) }
     public var isOurs: Bool { password != nil }
     public func works() async -> Bool { (try? await torrents()) != nil }
 }

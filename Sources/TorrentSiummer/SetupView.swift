@@ -42,6 +42,19 @@ struct SetupView: View {
                     }
                 }.fixedSize().disabled(cleaner.status == .restarting)
             }
+            step(6, cleaner.link == .active, "Blocco dei falsi (facoltativo)", cleaner.checkText) {
+                HStack {
+                    if cleaner.folder == nil {
+                        if cleaner.link == .needsRestart { Button("Riavvia qBittorrent") { cleaner.restart() } }
+                        if cleaner.link == .restarting { ProgressView().controlSize(.small) }
+                        if !cleaner.fileCheck { Button("Attiva") { cleaner.fileCheck = true } }
+                        else {
+                            Menu { Button("Disattiva") { cleaner.fileCheck = false } } label: { Image(systemName: "ellipsis") }
+                                .menuIndicator(.hidden).accessibilityLabel("Altre opzioni")
+                        }
+                    }
+                }.fixedSize().disabled(cleaner.link == .restarting)
+            }
             Divider()
             HStack {
                 VStack(alignment: .leading, spacing: 2) {

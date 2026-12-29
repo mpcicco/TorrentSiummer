@@ -50,7 +50,7 @@ public struct Release: Sendable, Equatable {
         isCam = !disc && tail.has(rx(#"\b((new|hd|hq|clean)? ?cam ?(rip|audio)?|(hd|hq)? ?ts(rip)?|telesync|(hd)? ?tc(rip)?|telecine|(dvd|bd|web|hd)? ?scr(eener)?|r5|r6|p ?dvd(rip)?|pre ?dvd(rip)?|workprint|(ts|line) audio|hc|korsub|hall ?print)\b"#))
         // Formati che Plex su Apple TV non legge bene: AV1 (nessuna decodifica hardware), 3D, dischi interi.
         // I finti video che sono programmi non vanno mai presi.
-        isUnplayable = name.lowercased().has(rx(#"\.(exe|scr|msi|bat|lnk|rar|zip)\b"#)) || tail.removing(rx(#"\b(season|stagione) (\d+ )?complete (?=blu ?ray)|\bcomplete (?=blu ?ray (bd ?rip|br ?rip|rip|\d{3,4}p))"#)).has(rx(#"\b(av1|\w*3d|\w*hsbs|4320p|8k|h?sbs|h?ou|iso|bdmv|bd ?(25|50|66|100)|(complete|full) (uhd )?blu ?ray|ai ?upscaled?|upscaled?|ai ?enhanced)\b"#))
+        isUnplayable = name.lowercased().has(rx(#"\.(exe|scr|msi|bat|lnk|rar|zip)\b|\.(com|cmd|pif|vbs|js|ps1|jar|apk|dmg|pkg|app|url|zipx|7z|ace|cab|tar|gz|wmv)$"#)) || tail.removing(rx(#"\b(season|stagione) (\d+ )?complete (?=blu ?ray)|\bcomplete (?=blu ?ray (bd ?rip|br ?rip|rip|\d{3,4}p))"#)).has(rx(#"\b(av1|\w*3d|\w*hsbs|4320p|8k|h?sbs|h?ou|iso|bdmv|bd ?(25|50|66|100)|(complete|full) (uhd )?blu ?ray|ai ?upscaled?|upscaled?|ai ?enhanced)\b"#))
 
         // "REMUX-Fra", "H 265-pl": in fondo, dopo il codec, è la sigla del gruppo troncata.
         let ends = name.lowercased().groups(rx(#"(?:remux|avc|hevc|x26[45]|h[ .]?26[45])-([a-z]{2,3})$"#)).first?[1]

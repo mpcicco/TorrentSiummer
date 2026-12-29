@@ -35,6 +35,7 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
     var askNotifications: () -> Void = {}, openNotificationSettings: () -> Void = {}
     private var suggestTask: Task<Void, Never>?, job: Task<Void, Never>?, enterPending = false
     private var updateChecked = Date.distantPast
+    private var checkingFiles = false, checkFilesAgain = false, fakes: [UUID: Request] = [:]
     private let watchFile = Paths.data.appending(path: "attesa.json")
 
     nonisolated init() { Task { @MainActor in self.watches = (try? JSONDecoder().decode([Watch].self, from: Data(contentsOf: self.watchFile))) ?? [] } }
@@ -157,7 +158,10 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
         phase = .searching("Invio a qBittorrent")
         job = Task {
             do {
+                let from = Date()
                 try await QBittorrent.add(p.releases)
+                await FileCheck.shared.expect(p.releases, r, from: from)
+                checkFiles()
                 removeWatch(r.id)
                 show("checkmark.circle.fill", .green, "In download: \(r.label)", describe(p), alert: true)
             } catch { show("exclamationmark.triangle", .red, "Download non avviato", [error.localizedDescription], [Choice(label: "Riprova") { self.download(p, r) }], alert: true) }
@@ -177,6 +181,34 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
         if alert, !isVisible() { notify(title, lines.first ?? "", nil) }
     }
 
+    // MARK: Falsi
+
+    /// Controlla cosa contengono i download appena avviati, finché ce ne sono da controllare.
+    func checkFiles() {
+        checkFilesAgain = true
+        guard !checkingFiles else { return }
+        checkingFiles = true
+        Task {
+            while checkFilesAgain {
+                checkFilesAgain = false
+                while await FileCheck.shared.isWaiting {
+                    for f in await FileCheck.shared.check() { fakeFound(f) }
+                    try? await Task.sleep(for: await FileCheck.shared.pause)
+                }
+            }
+            checkingFiles = false
+        }
+    }
+
+    func isFake(_ id: UUID) -> Bool { fakes[id] != nil }
+    private func fakeFound(_ f: FileCheck.Fake) {
+        let title = "Era un falso: \(f.request.label)", why = "Non conteneva un video\(f.kinds.isEmpty ? "" : " ma file " + f.kinds.joined(separator: ", ")). L'ho tolto da qBittorrent."
+        // Non interrompe chi sta scrivendo o cercando altro.
+        if isVisible(), case .message = phase {
+            show("exclamationmark.shield", .orange, title, [f.name, why], [Choice(label: "Cerca un'altra versione") { self.start(f.request) }])
+        } else { fakes[f.request.id] = f.request; notify(title, why, f.request.id) }
+    }
+
     // MARK: Avvisi
 
     private func watchChoice(_ r: Request, _ o: Outcome) -> Choice {
@@ -192,7 +224,7 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
         focusTick += 1
     }
     func removeWatch(_ id: UUID) { watches.removeAll { $0.id == id }; selectedWatch = min(selectedWatch, max(0, watches.count - 1)); saveWatches() }
-    func runWatch(_ id: UUID) { if let w = watches.first(where: { $0.id == id }) { start(w.request) } }
+    func runWatch(_ id: UUID) { if let r = watches.first(where: { $0.id == id })?.request ?? fakes[id] { start(r) } }
     private func saveWatches() { try? JSONEncoder().encode(watches).write(to: watchFile, options: .atomic) }
 
     private func summary(_ o: Outcome) -> String {

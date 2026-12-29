@@ -1,10 +1,15 @@
 import AppKit
 import TorrentSiummerCore
 
-/// La cartella di film e serie scelta nella guida, e lo stato del collegamento con qBittorrent.
+/// Il collegamento con qBittorrent, che serve alla cartella di film e serie e al controllo dei falsi.
 @MainActor final class Cleaner: ObservableObject {
     enum Status { case off, folderMissing, needsRestart, restarting, waiting, noAccess, active }
-    @Published private(set) var status = Status.off
+    @Published private(set) var status = Status.off   // della cartella
+    @Published private(set) var link = Status.off     // del collegamento
+    /// Chi ha scelto la cartella ha già il collegamento, quindi anche il controllo.
+    @Published var fileCheck = UserDefaults.standard.bool(forKey: "fileCheck") {
+        didSet { UserDefaults.standard.set(fileCheck, forKey: "fileCheck"); restartFailed = false; prepare(); Task { await refresh() } }
+    }
     @Published var folder = UserDefaults.standard.string(forKey: "library") {
         didSet { UserDefaults.standard.set(folder, forKey: "library"); restartFailed = false; start(); Task { await refresh() } }
     }
@@ -23,6 +28,17 @@ import TorrentSiummerCore
         }
     }
 
+    var checkText: String {
+        switch link {
+        case .off, .folderMissing: return "Controlla cosa c'è davvero nei torrent che scarichi: se non è un video, li toglie."
+        case .active: return "Attivo: se in un torrent non c'è un video, lo toglie e ti avvisa."
+        case .needsRestart: return restartFailed ? "qBittorrent non si è chiuso: chiudilo tu, poi riaprilo." : "Si attiva al prossimo riavvio di qBittorrent."
+        case .restarting: return "Riavvio qBittorrent…"
+        case .waiting: return "Pronto, parte quando apri qBittorrent."
+        case .noAccess: return "Usi già l'interfaccia web di qBittorrent: nelle sue impostazioni attiva “Ignora autenticazione per i client su localhost”."
+        }
+    }
+
     func start() {
         let old = library
         library = folder.map { Library(root: URL(fileURLWithPath: $0)) }
@@ -30,7 +46,7 @@ import TorrentSiummerCore
         prepare()
     }
     /// Da richiamare quando qBittorrent si chiude: solo allora si può cambiare la sua configurazione.
-    func prepare() { WebAPI.prepare(enabled: folder != nil) }
+    func prepare() { WebAPI.prepare(enabled: folder != nil || fileCheck) }
     func qBittorrentStarted() { Task { [library] in await library?.qBittorrentStarted() } }
 
     func choose() {
@@ -42,22 +58,24 @@ import TorrentSiummerCore
     }
 
     func restart() {
-        status = .restarting
+        link = .restarting
+        if folder != nil { status = .restarting }
         Task {
             restartFailed = !(await QBittorrent.restart { prepare() })
-            status = .waiting; await refresh()
+            link = .waiting; await refresh()
         }
     }
 
     func refresh() async {
-        guard status != .restarting else { return }
-        guard let folder else { status = .off; return }
-        guard FileManager.default.fileExists(atPath: folder) else { status = .folderMissing; return }
+        guard link != .restarting else { return }
         let running = !NSRunningApplication.runningApplications(withBundleIdentifier: "org.qbittorrent.qBittorrent").isEmpty
         let now: Status
-        if !running { now = .waiting }
+        if folder == nil, !fileCheck { now = .off }
+        else if !running { now = .waiting }
         else if let api = WebAPI() { now = await api.works() ? .active : api.isOurs ? .waiting : .noAccess }
         else { now = .needsRestart }
-        if status != .restarting, self.folder == folder { status = now }
+        guard link != .restarting else { return }
+        link = folder == nil && !fileCheck ? .off : now   // può essere cambiata nel frattempo
+        status = folder.map { FileManager.default.fileExists(atPath: $0) ? link : .folderMissing } ?? .off
     }
 }

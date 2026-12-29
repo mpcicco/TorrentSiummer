@@ -26,15 +26,16 @@ final class Panel: NSPanel {
 
         model.isVisible = { [weak self] in self?.panel.isVisible ?? false }
         model.close = { [weak self] in self?.panel.orderOut(nil) }
-        model.notify = { title, body, id in
+        model.notify = { [model] title, body, id in
             let c = UNMutableNotificationContent(); c.title = title; c.body = body; c.sound = .default
-            if let id { c.categoryIdentifier = "disponibile"; c.userInfo = ["id": id.uuidString] }
+            if let id { c.categoryIdentifier = model.isFake(id) ? "falso" : "disponibile"; c.userInfo = ["id": id.uuidString] }
             UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil))
         }
         model.askNotifications = { [weak self] in self?.askNotifications() }
         model.openNotificationSettings = { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=it.torrentsiummer.app")!) }
         let nc = UNUserNotificationCenter.current(); nc.delegate = self
-        nc.setNotificationCategories([UNNotificationCategory(identifier: "disponibile", actions: [UNNotificationAction(identifier: "scarica", title: "Scarica")], intentIdentifiers: [])])
+        nc.setNotificationCategories([UNNotificationCategory(identifier: "disponibile", actions: [UNNotificationAction(identifier: "scarica", title: "Scarica")], intentIdentifiers: []),
+                                      UNNotificationCategory(identifier: "falso", actions: [UNNotificationAction(identifier: "cerca", title: "Cerca un'altra versione")], intentIdentifiers: [])])
 
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         status.button?.image = NSImage(systemSymbolName: "sparkle.magnifyingglass", accessibilityDescription: "TorrentSiummer")
@@ -73,7 +74,7 @@ final class Panel: NSPanel {
             if a?.executableURL?.lastPathComponent == "qbittorrent" { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { QBittorrent.restoreWindowState(); cleaner.prepare() } }
         }
         if UserDefaults.standard.bool(forKey: "setupDone") { askNotifications() }
-        model.checkWatches(); model.checkUpdate()
+        model.checkWatches(); model.checkUpdate(); model.checkFiles()
         // All'avvio del Mac resta in silenzio nella barra dei menu.
         let e = NSAppleEventManager.shared().currentAppleEvent
         let atLogin = e?.eventID == kAEOpenApplication && e?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
