@@ -9,7 +9,7 @@
 <p align="center"><img src="docs/download.png" width="666" alt="In download: Nosferatu (1922), 1080p Remux, 27,9 GB, 39 seed"></p>
 
 <p align="center">
-<a href="#installazione"><b>Installalo</b></a> · <a href="#cosa-puoi-scrivere"><b>Cosa puoi scrivere</b></a> · <a href="#se-qualcosa-non-va"><b>Aiuto</b></a>
+<a href="#installazione"><b>Installalo</b></a> · <a href="#cosa-sa-fare"><b>Cosa sa fare</b></a> · <a href="#cosa-puoi-scrivere"><b>Cosa puoi scrivere</b></a> · <a href="#se-qualcosa-non-va"><b>Aiuto</b></a>
 </p>
 
 Basta scorrere cinquanta risultati per capire quale non è un falso, quanti seed ha e se si vede bene. TorrentSiummer cerca con i plugin del tuo qBittorrent, confronta tutto e avvia il download giusto.
@@ -17,13 +17,43 @@ Basta scorrere cinquanta risultati per capire quale non è un falso, quanti seed
 - ⚡️ **Sempre a portata di tasti.** Una scorciatoia lo apre sopra qualsiasi app.
 - 🏆 **Sceglie bene.** 4K se c'è, mai sotto il 1080p, niente riprese dal cinema né falsi.
 - 📺 **Capisce le serie.** `titolo s2` e scarica la stagione intera.
+- 🇮🇹 **Parla la tua lingua.** Scrivi il titolo in italiano e cerca la versione in italiano.
+- 💾 **Libera spazio.** Scegli film e stagioni che non ti servono più e li elimina.
 - 🔔 **Ti avvisa.** Non è ancora uscito in buona qualità? Continua a controllare lui.
+- 🛡️ **Blocca i falsi.** Se nel torrent c'è un programma al posto del video, lo toglie.
 - 🧹 **Fa ordine.** Elimini un film dalla tua cartella e sparisce anche da qBittorrent.
-- 💾 **Libera spazio.** Premi i GB liberi: scegli film e stagioni da eliminare e, se vuoi, svuota anche il Cestino.
-- 🛡️ **Blocca i falsi.** Se nel torrent c'è un programma o un archivio al posto del video, lo toglie e ti avvisa.
 - 🤫 **Non disturba.** qBittorrent parte minimizzato e tu continui a fare altro.
+- ✨ **Si aggiorna con un clic.** Quando esce una versione nuova compare *Aggiorna*.
 
 Gratis, senza account e senza abbonamenti.
+
+## Cosa sa fare
+
+### Cerca nella tua lingua
+
+<p align="center"><img src="docs/italiano.png" width="666" alt="Scrivendo “la notte dei morti viventi” l'elenco mostra i titoli in italiano, con l'originale accanto all'anno, e l'etichetta “Audio italiano, dal titolo”"></p>
+
+Scrivi il titolo in italiano e cerca la versione con l'audio italiano; scrivilo in inglese e cerca quella originale. Vale anche per francese, spagnolo e tedesco. L'etichetta sotto il campo ti dice cosa ha capito, e se nella tua lingua non c'è nulla ti propone di cercare in lingua originale.
+
+### Libera spazio
+
+<p align="center"><img src="docs/pulizia.png" width="666" alt="L'elenco “Scegli cosa eliminare”: le stagioni di una serie e i film, ognuno con il suo peso, la casella “Svuota anche il Cestino” e il pulsante “Elimina 66,5 GB”"></p>
+
+Premi i **GB liberi** in basso: vedi cosa occupa la tua cartella, con i film uno per uno e le serie divise per stagione. Quello che elimini va nel Cestino e sparisce anche da qBittorrent. Se di una raccolta togli una sola stagione, le altre restano.
+
+Lo spazio si libera quando svuoti il Cestino. Con **Svuota anche il Cestino** lo fa subito lui, ma attenzione: cancella *tutto* il Cestino, anche ciò che c'era già.
+
+### Ti avvisa quando esce
+
+<p align="center"><img src="docs/attesa.png" width="666" alt="Titoli in attesa: uno è disponibile con il pulsante Scarica, gli altri due non ancora"></p>
+
+Se un titolo non è ancora uscito in buona qualità, scegli **Avvisami quando esce**: controlla da solo ogni 6 ore e ti manda una notifica. La **campanella** apre i titoli che aspetti, con qualità, peso e ultimo controllo. Il pallino verde dice che qualcosa è uscito.
+
+### Blocca i falsi
+
+<p align="center"><img src="docs/falso.png" width="666" alt="Era un falso: il torrent non conteneva un video ma un file .exe ed è stato tolto da qBittorrent. Pulsante “Cerca un'altra versione”"></p>
+
+Il nome di un torrent può mentire, i file no. Appena si sa cosa contiene, se il video manca lo toglie, non te lo propone più e ti fa cercare un'altra versione. Si attiva nella guida, al passaggio 6.
 
 ## Installazione
 
@@ -50,7 +80,7 @@ curl -fsSL https://raw.githubusercontent.com/mpcicco/TorrentSiummer/main/install
 | **Python** | Premi *Installa Python* e conferma nella finestra di macOS. Sono gli strumenti gratuiti di Apple: il download può essere lungo. |
 | **Motore di ricerca** | In qBittorrent: menu *Visualizza → Motore di ricerca* (in inglese *View → Search Engine*). |
 | **Plugin di ricerca** | In qBittorrent, scheda *Ricerca*: *Estensioni ricerca…* in basso a destra, poi *Verifica aggiornamenti* (in inglese *Search plugins… → Check for updates*). Installa i plugin ufficiali. |
-| **Cartella di film e serie** | Facoltativo. Scegli la cartella dove tieni i download: quando elimini qualcosa da lì, viene tolto anche da qBittorrent. Serve riavviare qBittorrent una volta. |
+| **Cartella di film e serie** | Facoltativo. Scegli la cartella dove tieni i download: quando elimini qualcosa da lì, viene tolto anche da qBittorrent. È anche la cartella che vedi in *Libera spazio*. Serve riavviare qBittorrent una volta. |
 | **Blocco dei falsi** | Facoltativo. Premi *Attiva* e riavvia qBittorrent una volta. Se hai scelto la cartella è già attivo. |
 
 </details>
@@ -83,9 +113,7 @@ Mentre scrivi, le etichette sotto il campo mostrano cosa ha capito: audio, sotto
 
 **↑ ↓** scelgono il titolo (o cliccalo), **Tab** passa da Qualità a Velocità, **Invio** scarica quello scelto: finché non ne scegli uno non parte niente. **Esc** chiude.
 
-La **campanella** in basso a destra apre i titoli che stai aspettando: per ognuno vedi se è disponibile, in che qualità e quando è stato controllato. Un pallino verde indica che qualcosa è uscito.
-
-I **GB liberi**, accanto alla campanella, aprono ciò che c'è nella cartella di film e serie: i film uno per uno, le serie divise per stagione. Scegli cosa eliminare e finisce nel Cestino, sparendo anche da qBittorrent. Con *Svuota anche il Cestino* lo spazio si libera subito, ma si cancella tutto il Cestino, anche ciò che c'era già.
+In *Libera spazio* **↑ ↓** scorrono e **Spazio** seleziona. Per eliminare serve un clic: lì Invio non fa niente.
 
 ## Come sceglie
 
@@ -97,7 +125,7 @@ I **GB liberi**, accanto alla campanella, aprono ciò che c'è nella cartella di
 - **Controlla cosa c'è dentro**: il nome può mentire, i file no. Appena qBittorrent ne conosce l'elenco, i file che non sono video, audio, sottotitoli, testi o immagini non vengono scaricati. Se il video manca, il torrent viene tolto, non verrà più proposto e puoi cercarne un altro. Vale solo per i download avviati da TorrentSiummer.
 - **Per le serie** preferisce la stagione completa. Passa ai singoli episodi solo se sono migliori o più veloci.
 
-Ti chiede conferma solo se manca spazio sul disco o se i seed sono troppo pochi. Segue regole fisse scritte nel codice: non usa l'intelligenza artificiale.
+Ti chiede conferma solo se i seed sono troppo pochi o se manca spazio sul disco: in quel caso, se c'è, propone una versione più leggera. Segue regole fisse scritte nel codice: non usa l'intelligenza artificiale.
 
 ## Se qualcosa non va
 
@@ -107,6 +135,7 @@ Ti chiede conferma solo se manca spazio sul disco o se i seed sono troppo pochi.
 | "Nessuna fonte ha risposto" | Controlla la connessione. Alcune reti e alcuni provider bloccano i siti usati dai plugin. |
 | La scorciatoia non funziona | Forse la usa già un'altra app: cambiala in *Configurazione…*. |
 | Non arrivano gli avvisi | *Impostazioni di Sistema → Notifiche → TorrentSiummer*: attiva *Consenti notifiche*. |
+| Il Cestino non si svuota | *Impostazioni di Sistema → Privacy e sicurezza → Automazione*: sotto TorrentSiummer attiva *Finder*. |
 | Trova pochi risultati | Aggiungi altri plugin di ricerca in qBittorrent: li usa automaticamente. |
 | Non vedi l'icona nella barra dei menu | Su alcuni Mac la nasconde il notch: usa la scorciatoia o riapri l'app da Applicazioni. |
 
