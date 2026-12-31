@@ -13,7 +13,7 @@ struct Watch: Codable, Identifiable {
 struct Choice: Identifiable { let id = UUID(); let label: String; let run: @MainActor () -> Void }
 
 @MainActor final class Model: ObservableObject {
-    enum Phase { case typing, watching, searching(String), message(icon: String, color: Color, title: String, lines: [String], choices: [Choice]) }
+    enum Phase { case typing, watching, cleaning, searching(String), message(icon: String, color: Color, title: String, lines: [String], choices: [Choice]) }
 
     @Published var text = "" { didSet { if text != oldValue { suggest() } } }
     @Published var mode = Mode.quality   // a ogni apertura si riparte da qui
@@ -32,6 +32,15 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
     @Published private(set) var updating = false
     @Published var notificationsOff = false   // macOS non mostra gli avvisi di TorrentSiummer
 
+    // Pulizia della cartella
+    enum Folder { case none, loading, missing, ready([Shelf.Entry]) }
+    @Published private(set) var folder = Folder.none
+    @Published private(set) var marked: Set<String> = []
+    @Published var emptyTrash = false   // a ogni apertura si riparte da qui
+    @Published var selectedEntry = 0
+    @Published private(set) var deleting = false
+
+    var library: () -> Library? = { nil }, chooseFolder: () -> Void = {}, openAutomationSettings: () -> Void = {}
     var isVisible: () -> Bool = { true }, close: () -> Void = {}, notify: (String, String, UUID?) -> Void = { _, _, _ in }
     var askNotifications: () -> Void = {}, openNotificationSettings: () -> Void = {}
     private var suggestTask: Task<Void, Never>?, job: Task<Void, Never>?
@@ -47,14 +56,14 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
         freeSpace = QBittorrent.freeSpace()
         if !isVisible(), !isBusy { reset(); mode = .quality }
     }
-    var isBusy: Bool { if case .searching = phase { return true }; return false }
+    var isBusy: Bool { if deleting { return true }; if case .searching = phase { return true }; return false }
     func reset() { job?.cancel(); phase = .typing; text = ""; suggestions = []; hint = nil }
 
     // MARK: Digitazione
 
     private func suggest() {
         suggestTask?.cancel(); selected = nil; hint = nil; pickNeeded = false
-        switch phase { case .message, .watching: phase = .typing; default: break }
+        switch phase { case .message, .watching, .cleaning: phase = .typing; default: break }
         let q = Query(text)
         guard q.title.count >= 2 else { suggestions = []; return }
         suggestTask = Task {
@@ -105,6 +114,15 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
             case 126: selectedWatch = max(0, selectedWatch - 1); return true
             case 36, 76: if watches.indices.contains(selectedWatch) { runWatch(watches[selectedWatch].id) }; return true
             default: return false
+            }
+        }
+        if case .cleaning = phase {
+            switch k {
+            case 125, 48: selectedEntry = min(max(0, entries.count - 1), selectedEntry + 1); return true
+            case 126: selectedEntry = max(0, selectedEntry - 1); return true
+            case 49: if entries.indices.contains(selectedEntry) { mark([entries[selectedEntry]]) }; return true
+            case 36, 76: return true   // eliminare chiede un clic, non un tasto premuto per sbaglio
+            default: return deleting && k != 53
             }
         }
         guard case .typing = phase else { return k == 48 || k == 36 }
@@ -293,6 +311,69 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
                 if case .found = o, !now.available { notify("È uscito: \(w.request.label)", summary(o), w.id) }
             }
         }
+    }
+
+    // MARK: Pulizia
+
+    var entries: [Shelf.Entry] { if case .ready(let e) = folder { return e }; return [] }
+    var markedEntries: [Shelf.Entry] { entries.filter { marked.contains($0.id) } }
+
+    func toggleCleaning() {
+        if case .cleaning = phase { if !deleting { phase = .typing } } else if !isBusy { phase = .cleaning; loadFolder() }
+        focusTick += 1
+    }
+    private func loadFolder() {
+        marked = []; emptyTrash = false; selectedEntry = 0; freeSpace = QBittorrent.freeSpace()
+        guard let l = library() else { folder = .none; return }
+        folder = .loading
+        Task { let e = await l.contents(); folder = e.map { .ready($0) } ?? .missing }
+    }
+    func pickFolder() { chooseFolder(); loadFolder() }
+
+    /// Sceglie tutte le voci date, o le toglie se erano già tutte scelte.
+    func mark(_ e: [Shelf.Entry]) {
+        guard !deleting else { return }
+        let ids = Set(e.map(\.id))
+        if ids.isSubset(of: marked) { marked.subtract(ids) } else { marked.formUnion(ids) }
+    }
+
+    func deleteMarked() {
+        let chosen = markedEntries, empty = emptyTrash
+        guard !chosen.isEmpty, !deleting, let l = library() else { return }
+        deleting = true
+        Task {
+            let r = await l.delete(chosen)
+            var trash: Trash.Problem?
+            if empty, !r.entries.isEmpty {
+                try? await Task.sleep(for: .seconds(1))   // lascia che qBittorrent chiuda i file
+                do { try await Trash.empty() } catch { trash = error as? Trash.Problem ?? .failed(error.localizedDescription) }
+                try? await Task.sleep(for: .seconds(1))
+            }
+            deleting = false
+            deleted(r, emptied: empty, trash)
+        }
+    }
+
+    private func deleted(_ r: Library.Deleted, emptied: Bool, _ trash: Trash.Problem?) {
+        let names = r.entries.map { $0.isSeries ? "\($0.title), \($0.label.lowercased())" : $0.title }
+        let size = formatSize(r.entries.reduce(0) { $0 + $1.size })
+        var lines = names.count > 4 ? names.prefix(3) + ["e altri \(names.count - 3)"] : names, choices: [Choice] = []
+        var title = "Niente eliminato", icon = "exclamationmark.triangle", color = Color.orange
+        if !names.isEmpty {
+            let done = emptied && trash == nil
+            title = done ? "Eliminati \(size)" : "Nel Cestino: \(size)"
+            if r.problems.isEmpty, trash == nil { icon = "checkmark.circle.fill"; color = .green }
+            switch trash {
+            case nil: lines.append(done ? "Cestino svuotato: ora hai \(formatSize(QBittorrent.freeSpace())) liberi." : "Lo spazio si libera quando svuoti il Cestino.")
+            case .notAllowed:
+                lines.append("Il Cestino non è stato svuotato: macOS non permette a TorrentSiummer di usare il Finder.")
+                choices.append(Choice(label: "Apri le impostazioni") { self.openAutomationSettings() })
+            case .failed(let why): lines.append("Il Cestino non è stato svuotato del tutto. \(why)")
+            }
+        }
+        lines += r.problems.prefix(4)
+        // Se intanto è passato ad altro, non lo interrompe.
+        if case .cleaning = phase { show(icon, color, title, lines, choices, alert: true) } else { notify(title, lines.last ?? "", nil) }
     }
 
     // MARK: Aggiornamenti

@@ -3,7 +3,7 @@
 # ./build.sh --installa la mette anche al posto della versione installata.
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION="${VERSION:-1.7.0}"
+VERSION="${VERSION:-1.8.0}"
 swift build -c release --product TorrentSiummer --arch arm64 --arch x86_64
 BIN="$(swift build -c release --product TorrentSiummer --arch arm64 --arch x86_64 --show-bin-path)/TorrentSiummer"
 APP=dist/TorrentSiummer.app
@@ -25,6 +25,7 @@ cat > "$APP/Contents/Info.plist" <<P
 <key>CFBundleVersion</key><string>$VERSION</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSUIElement</key><true/>
+<key>NSAppleEventsUsageDescription</key><string>Serve per svuotare il Cestino quando elimini film e serie e lo chiedi tu.</string>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>
 P

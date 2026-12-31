@@ -19,6 +19,7 @@ Basta scorrere cinquanta risultati per capire quale non è un falso, quanti seed
 - 📺 **Capisce le serie.** `titolo s2` e scarica la stagione intera.
 - 🔔 **Ti avvisa.** Non è ancora uscito in buona qualità? Continua a controllare lui.
 - 🧹 **Fa ordine.** Elimini un film dalla tua cartella e sparisce anche da qBittorrent.
+- 💾 **Libera spazio.** Premi i GB liberi: scegli film e stagioni da eliminare e, se vuoi, svuota anche il Cestino.
 - 🛡️ **Blocca i falsi.** Se nel torrent c'è un programma o un archivio al posto del video, lo toglie e ti avvisa.
 - 🤫 **Non disturba.** qBittorrent parte minimizzato e tu continui a fare altro.
 
@@ -84,6 +85,8 @@ Mentre scrivi, le etichette sotto il campo mostrano cosa ha capito: audio, sotto
 
 La **campanella** in basso a destra apre i titoli che stai aspettando: per ognuno vedi se è disponibile, in che qualità e quando è stato controllato. Un pallino verde indica che qualcosa è uscito.
 
+I **GB liberi**, accanto alla campanella, aprono ciò che c'è nella cartella di film e serie: i film uno per uno, le serie divise per stagione. Scegli cosa eliminare e finisce nel Cestino, sparendo anche da qBittorrent. Con *Svuota anche il Cestino* lo spazio si libera subito, ma si cancella tutto il Cestino, anche ciò che c'era già.
+
 ## Come sceglie
 
 - **Qualità** (predefinita): 4K se c'è, altrimenti 1080p, con almeno 10 seed.
@@ -118,6 +121,7 @@ Ti chiede conferma solo se manca spazio sul disco o se i seed sono troppo pochi.
 - **Dati inviati:** il testo che scrivi va al catalogo pubblico [Cinemeta](https://v3-cinemeta.strem.io) per riconoscere il titolo, e poi ai siti dei tuoi plugin. Al catalogo arrivano anche i titoli dubbi letti nei nomi dei torrent trovati. I codici IMDb dei titoli suggeriti vanno a [Wikidata](https://www.wikidata.org) per avere i titoli tradotti. Una volta al giorno chiede a GitHub se c'è una versione nuova. Nient'altro: nessuna statistica.
 - **qBittorrent:** se lo avvia lui, imposta temporaneamente l'avvio minimizzato e rimette la tua scelta quando lo chiudi. Se scegli la cartella di film e serie o attivi il blocco dei falsi, attiva anche la sua interfaccia web, raggiungibile solo dal tuo Mac e con una password casuale; se la usi già, lascia le tue impostazioni.
 - **Titoli eliminati:** toglie il download dall'elenco di qBittorrent, senza mai cancellare file. Ignora ciò che sposti o rinomini e i dischi scollegati. Nome e magnet restano in `rimossi.json`, nella cartella dei dati.
+- **Pulizia:** ciò che elimini dall'elenco va sempre nel Cestino. Per svuotarlo passa dal Finder: la prima volta macOS ti chiede il permesso.
 - **Falsi:** toglie il torrent insieme a ciò che ha scaricato, ma solo se lo ha appena aggiunto TorrentSiummer.
 
 </details>
@@ -133,7 +137,7 @@ swift test               # prove automatiche
 ./build.sh --installa    # e la installa
 ```
 
-Per pubblicare una versione basta un tag: `git tag v1.7.0 && git push --tags`. GitHub compila l'app e la aggiunge alle release: chi ha già l'app riceve l'avviso entro un giorno.
+Per pubblicare una versione basta un tag: `git tag v1.8.0 && git push --tags`. GitHub compila l'app e la aggiunge alle release: chi ha già l'app riceve l'avviso entro un giorno.
 
 </details>
 

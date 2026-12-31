@@ -8,13 +8,14 @@ public actor Library {
     enum Fate { case present, moved, deleted, unknown }
 
     let root: URL, seenFile: URL, logFile: URL, grace: TimeInterval
-    private let api: @Sendable () -> WebAPI?
+    let api: @Sendable () -> WebAPI?
+    let trash: @Sendable (URL) throws -> Void   // sostituibile nelle prove
     private var seen: [String: Seen]
     private var stream: FSEventStreamRef?, pending: Task<Void, Never>?, scanning = false, again = false
 
     public init(root: URL) { self.init(root: root, data: Paths.data, grace: 15) { WebAPI() } }
-    init(root: URL, data: URL, grace: TimeInterval, api: @escaping @Sendable () -> WebAPI?) {
-        self.root = root.resolvingSymlinksInPath(); self.grace = grace; self.api = api
+    init(root: URL, data: URL, grace: TimeInterval, trash: @escaping @Sendable (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }, api: @escaping @Sendable () -> WebAPI?) {
+        self.root = root.resolvingSymlinksInPath(); self.grace = grace; self.api = api; self.trash = trash
         seenFile = data.appending(path: "libreria.json"); logFile = data.appending(path: "rimossi.json")
         seen = (try? JSONDecoder().decode([String: Seen].self, from: Data(contentsOf: seenFile))) ?? [:]
     }
@@ -113,6 +114,11 @@ public actor Library {
         guard (try? FileManager.default.contentsOfDirectory(atPath: root.path)) != nil,
               let v = try? URL(fileURLWithPath: root.path).resourceValues(forKeys: [.volumeUUIDStringKey, .volumeURLKey]) else { return nil }
         return v.volumeUUIDString ?? v.volume?.path
+    }
+
+    /// Toglie subito un download i cui file sono stati eliminati da TorrentSiummer.
+    func drop(_ t: WebAPI.Torrent, _ api: WebAPI) async {
+        if (try? await api.remove(t.hash)) != nil { seen[t.hash] = nil; log(t) }
     }
 
     /// Per rimediare a un errore: nome e magnet degli ultimi download tolti.

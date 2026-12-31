@@ -31,6 +31,17 @@ if let i = args.firstIndex(of: "--cerca"), i + 1 < args.count {
     dispatchMain()
 }
 
+// `TorrentSiummer --contenuti <cartella>`: cosa proporrebbe di eliminare. Legge soltanto.
+if let i = args.firstIndex(of: "--contenuti"), i + 1 < args.count {
+    Task {
+        for e in await Library(root: URL(fileURLWithPath: args[i + 1])).contents() ?? [] {
+            print("\(e.isSeries ? e.title + " · " : "")\(e.label) | \(e.videos) video | \(e.quality) | \(formatSize(e.size))\(e.downloading ? " | in download" : "")")
+        }
+        exit(0)
+    }
+    dispatchMain()
+}
+
 let app = NSApplication.shared
 let delegate = MainActor.assumeIsolated { AppDelegate() }
 app.delegate = delegate

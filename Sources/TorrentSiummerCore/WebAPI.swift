@@ -5,7 +5,7 @@ import Foundation
 /// Risponde solo da questo Mac, con una password casuale. Si imposta a qBittorrent spento: da aperto riscriverebbe il file.
 public struct WebAPI: Sendable {
     struct Access: Codable, Equatable { var port: Int, password: String }
-    struct Torrent: Decodable, Sendable { var hash: String, name: String, content_path: String, state: String, magnet_uri: String?, added_on: Double?, infohash_v1: String? }
+    struct Torrent: Decodable, Sendable { var hash: String, name: String, content_path: String, state: String, magnet_uri: String?, added_on: Double?, infohash_v1: String?, save_path: String? }
     struct File: Decodable, Sendable { var index: Int, name: String, size: Int64 }
 
     static let user = "torrentsiummer"

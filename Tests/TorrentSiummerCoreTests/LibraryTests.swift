@@ -62,8 +62,20 @@ final class LibraryTests: XCTestCase {
             b += s("name") + s(n) + Data("12:piece lengthi16384e6:pieces20:".utf8) + sha + Data("ee".utf8)
             let f = dir.appending(path: n + ".torrent"); try b.write(to: f); return f.path
         }
+        /// Una raccolta con una cartella per stagione.
+        func pack(_ n: String, _ seasons: Int) throws -> String {
+            let one = Data(String(repeating: "x", count: 2000).utf8)
+            var b = Data("d4:infod5:filesl".utf8), all = Data()
+            for i in 1...seasons {
+                let u = root.appending(path: "\(n)/Season \(i)/\(n).S0\(i)E01.mkv"), name = u.lastPathComponent
+                try fm.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true); try one.write(to: u); all += one
+                b += Data("d6:lengthi2000e4:pathl8:Season \(i)\(name.utf8.count):\(name)ee".utf8)
+            }
+            b += Data("e4:name\(n.utf8.count):\(n)12:piece lengthi16384e6:pieces20:".utf8) + Data(Insecure.SHA1.hash(data: all)) + Data("ee".utf8)
+            let f = dir.appending(path: n + ".torrent"); try b.write(to: f); return f.path
+        }
         let names = [("cartella", true), ("file.mkv", false), ("rinominato", true), ("spostato", true), ("resta è qui", true)]
-        let files = try names.map { try torrent($0.0, folder: $0.1) }
+        let files = try names.map { try torrent($0.0, folder: $0.1) } + [pack("Dark", 2), pack("Lost", 2)]
         try await QBittorrent.launchHidden(try XCTUnwrap(QBittorrent.app))
         defer { _ = try? QBittorrent.sh("/usr/bin/pkill", ["-f", "profile=\(profile)"]) }
         let api = try XCTUnwrap(WebAPI(config: config, accessFile: accessFile))
@@ -71,15 +83,22 @@ final class LibraryTests: XCTestCase {
         func list() async -> [String] { ((try? await api.torrents()) ?? []).map(\.name).sorted() }
         let up = await until(25) { await api.works() }; XCTAssertTrue(up, "qBittorrent non risponde")
         XCTAssertTrue(QBittorrent.send(QBittorrent.message(files, savePath: root.path)))
-        let added = await until(10) { await list().count == names.count }; XCTAssertTrue(added)
+        let added = await until(10) { await list().count == names.count + 2 }; XCTAssertTrue(added)
         let ready = await until(10) { ((try? await api.torrents()) ?? []).allSatisfy { !$0.state.hasPrefix("checking") } }; XCTAssertTrue(ready)
 
-        let lib = Library(root: root, data: dir, grace: 1) { api }
+        let lib = Library(root: root, data: dir, grace: 1, trash: { try FileManager.default.removeItem(at: $0) }) { api }
+        // Eliminati dall'elenco: una stagione su due di "Dark", tutta "Lost". Spariscono subito, senza aspettare la sorveglianza.
+        let shelf = await lib.contents() ?? [], chosen = shelf.filter { $0.title == "Lost" || $0.title == "Dark" && $0.season == 1...1 }
+        XCTAssertEqual(chosen.count, 3); let r = await lib.delete(chosen); XCTAssertEqual(r.problems, []); XCTAssertEqual(r.entries.count, 3)
+        let gone = await until(3) { let l = await list(); return !l.contains("Lost") && l.contains("Dark") }; XCTAssertTrue(gone)
+        let after = try await api.torrents(), dark = try XCTUnwrap(after.first { $0.name == "Dark" }), prio = try JSONSerialization.jsonObject(with: await api.call("torrents/files?hash=\(dark.hash)")) as? [[String: Any]]
+        XCTAssertEqual(prio?.map { $0["priority"] as? Int == 0 }, [true, false])
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: root.path + "/Dark"), ["Season 2"])
         await lib.start(); let first = await lib.scan(); XCTAssertTrue(first)
         try? await Task.sleep(for: .seconds(1))
         try fm.removeItem(at: root.appending(path: "cartella")); try fm.removeItem(at: root.appending(path: "file.mkv"))
         try fm.moveItem(at: root.appending(path: "rinominato"), to: root.appending(path: "altro nome")); try fm.moveItem(at: root.appending(path: "spostato"), to: out.appending(path: "spostato"))
-        let left = ["resta è qui", "rinominato", "spostato"]
+        let left = ["Dark", "resta è qui", "rinominato", "spostato"]
         let done = await until(15) { await list() == left }; let now = await list(); XCTAssertTrue(done, "\(now)")
         // Cartella intera irraggiungibile (come un disco scollegato): non si tocca nulla.
         try fm.moveItem(at: root, to: dir.appending(path: "via")); try? await Task.sleep(for: .seconds(8))

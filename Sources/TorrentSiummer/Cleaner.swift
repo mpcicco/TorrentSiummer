@@ -13,7 +13,8 @@ import TorrentSiummerCore
     @Published var folder = UserDefaults.standard.string(forKey: "library") {
         didSet { UserDefaults.standard.set(folder, forKey: "library"); restartFailed = false; start(); Task { await refresh() } }
     }
-    private var library: Library?, restartFailed = false
+    private(set) var library: Library?
+    private var restartFailed = false
 
     var text: String {
         let f = folder.map { ($0 as NSString).abbreviatingWithTildeInPath } ?? ""

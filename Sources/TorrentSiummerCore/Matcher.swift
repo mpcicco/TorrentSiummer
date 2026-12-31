@@ -47,17 +47,17 @@ struct Matcher: Sendable {
 
     // MARK: Pulizia
 
-    private static let site = rx(#"^\s*(?:\[?\s*(?:www\.)?[a-z0-9\-]+\.(?:org|com|net|to|nz|mx|re|cc|io|info|eu|me|tv|se|ws|pw|si|sx|biz|xyz|club|site|online|la|li)\s*\]?[\s\-_:]+)+"#)
+    static let site = rx(#"^\s*(?:\[?\s*(?:www\.)?[a-z0-9\-]+\.(?:org|com|net|to|nz|mx|re|cc|io|info|eu|me|tv|se|ws|pw|si|sx|biz|xyz|club|site|online|la|li)\s*\]?[\s\-_:]+)+"#)
     private static let junk = rx(#"\[(?:www\.[^\]]*|[^\]]*(?:字幕|双语)[^\]]*)\]"#)
-    private static let extensionEnd = rx(#"\.(mkv|mp4|avi|m4v|webm|ts|m2ts|iso)$"#)
+    static let extensionEnd = rx(#"\.(mkv|mp4|avi|m4v|webm|ts|m2ts|iso)$"#)
     private static let nonLatin = rx(#"[^\p{Latin}\p{N}\p{P}\p{S}\p{Z}\p{M}]+(?:\d*[^\p{Latin}\p{N}\p{P}\p{S}\p{Z}\p{M}]+)*\d*"#)
     private static let separators = rx(#"\s+[-–—|~]+\s*|\s*[-–—|~]+\s+|--+|_-_|\.-\.|[\[\](){}:;/|•【】]+|,\s|\baka\b|\ba\.k\.a\.?"#)
     private static let frame = rx(#"\b(?:1920|3840) ?x ?\d{3,4}\b"#)
     private static let owner = rx(#"^\s*[\p{L}. ]{3,30}['’]s[\s.]+"#)
 
     /// Dove finisce il titolo e iniziano i dati tecnici.
-    private static let technical = rx(#"\b(?:s\d{1,2}(?![a-z0-9])|s\d{1,2} ?[ex]p?\d+|\d{1,2}x\d{2,3}|(?:season|seasons|stagione|stagioni|temporada|saison|staffel|series)[ ._]*(?:\d{1,2}|one\b|two\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b|ten\b)|(?:complete[ ._]+)?(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|\d{1,2}(?:st|nd|rd|th|a|ª))[ ._]+(?:season|stagione|temporada)|\d{1,2}[ ._]+(?:stagione|сезон)|(?:2160|1440|1080|720|576|540|480|360)[pi]|4k|uhd|full ?hd|fhd|blu-?ray|bd-?rip|br-?rip|bd-?remux|remux|web-?dl|web-?rip|web|hdtv|hdrip|dvd-?rip|dvd|hdcam|hd-?ts|hdts|camrip|telesync|x26[45]|h\.?26[45]|hevc|1920x\d+|3840x\d+|(?:19|20)\d\d[ ]*-[ ]*(?:(?:19|20)\d\d))\b"#)
-    private static let yearRx = rx(#"(?<![\dx])((?:19|20)\d\d)(?![\dxp])"#)
+    static let technical = rx(#"\b(?:s\d{1,2}(?![a-z0-9])|s\d{1,2} ?[ex]p?\d+|\d{1,2}x\d{2,3}|(?:season|seasons|stagione|stagioni|temporada|saison|staffel|series)[ ._]*(?:\d{1,2}|one\b|two\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b|ten\b)|(?:complete[ ._]+)?(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|\d{1,2}(?:st|nd|rd|th|a|ª))[ ._]+(?:season|stagione|temporada)|\d{1,2}[ ._]+(?:stagione|сезон)|(?:2160|1440|1080|720|576|540|480|360)[pi]|4k|uhd|full ?hd|fhd|blu-?ray|bd-?rip|br-?rip|bd-?remux|remux|web-?dl|web-?rip|web|hdtv|hdrip|dvd-?rip|dvd|hdcam|hd-?ts|hdts|camrip|telesync|x26[45]|h\.?26[45]|hevc|1920x\d+|3840x\d+|(?:19|20)\d\d[ ]*-[ ]*(?:(?:19|20)\d\d))\b"#)
+    static let yearRx = rx(#"(?<![\dx])((?:19|20)\d\d)(?![\dxp])"#)
     private static let span = rx(#"(?<!\d)(?:19|20)\d\d[ ._]*[-–,_][ ._]*(?:19|20)\d\d(?!\d)"#)
 
     /// "S.H.I.E.L.D." e "U.S." diventano una parola sola.

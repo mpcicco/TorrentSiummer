@@ -33,6 +33,9 @@ final class Panel: NSPanel {
         }
         model.askNotifications = { [weak self] in self?.askNotifications() }
         model.openNotificationSettings = { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=it.torrentsiummer.app")!) }
+        model.library = { [cleaner] in cleaner.library }
+        model.chooseFolder = { [cleaner] in NSApp.activate(ignoringOtherApps: true); cleaner.choose() }
+        model.openAutomationSettings = { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!) }
         let nc = UNUserNotificationCenter.current(); nc.delegate = self
         nc.setNotificationCategories([UNNotificationCategory(identifier: "disponibile", actions: [UNNotificationAction(identifier: "scarica", title: "Scarica")], intentIdentifiers: []),
                                       UNNotificationCategory(identifier: "falso", actions: [UNNotificationAction(identifier: "cerca", title: "Cerca un'altra versione")], intentIdentifiers: [])])
