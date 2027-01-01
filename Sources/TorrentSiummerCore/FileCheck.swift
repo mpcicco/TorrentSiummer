@@ -96,6 +96,9 @@ public actor FileCheck {
         return found
     }
 
+    /// Hash dei download ancora da controllare.
+    func held(_ list: [WebAPI.Torrent]) -> Set<String> { Set(pending.compactMap { match($0, list)?.hash }) }
+
     private func match(_ p: Pending, _ list: [WebAPI.Torrent]) -> WebAPI.Torrent? {
         let new = list.filter { ($0.added_on ?? 0) >= p.from.timeIntervalSince1970 }
         if let h = p.hash { return new.first { $0.hash == h || $0.infohash_v1 == h } }

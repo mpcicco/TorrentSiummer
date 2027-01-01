@@ -1,7 +1,7 @@
 import AppKit
 import TorrentSiummerCore
 
-/// Il collegamento con qBittorrent, che serve alla cartella di film e serie e al controllo dei falsi.
+/// Il collegamento con qBittorrent, che serve alla cartella di film e serie, al controllo dei falsi e alla chiusura a fine download.
 @MainActor final class Cleaner: ObservableObject {
     enum Status { case off, folderMissing, needsRestart, restarting, waiting, noAccess, active }
     @Published private(set) var status = Status.off   // della cartella
@@ -10,6 +10,11 @@ import TorrentSiummerCore
     @Published var fileCheck = UserDefaults.standard.bool(forKey: "fileCheck") {
         didSet { UserDefaults.standard.set(fileCheck, forKey: "fileCheck"); restartFailed = false; prepare(); Task { await refresh() } }
     }
+    /// A download finito lo toglie dall'elenco; finiti tutti, chiude qBittorrent.
+    @Published var autoClose = UserDefaults.standard.bool(forKey: "autoClose") {
+        didSet { UserDefaults.standard.set(autoClose, forKey: "autoClose"); restartFailed = false; prepare(); Task { await refresh() } }
+    }
+    private var linkNeeded: Bool { folder != nil || fileCheck || autoClose }
     @Published var folder = UserDefaults.standard.string(forKey: "library") {
         didSet { UserDefaults.standard.set(folder, forKey: "library"); restartFailed = false; start(); Task { await refresh() } }
     }
@@ -40,6 +45,22 @@ import TorrentSiummerCore
         }
     }
 
+    var closeText: String {
+        guard autoClose else { return "Toglie dall'elenco i download finiti e, quando li ha finiti tutti, chiude qBittorrent. I file restano." }
+        switch link {
+        case .off, .folderMissing, .active: return "Attivo: toglie i download finiti e chiude qBittorrent dopo l'ultimo. I file restano."
+        default: return checkText
+        }
+    }
+
+    /// Da richiamare ogni pochi secondi.
+    func closeIfFinished() {
+        guard autoClose, link != .restarting, let q = Self.running.first else { return }
+        let launched = q.launchDate ?? .distantPast
+        Task { await Finisher.shared.run(launched: launched) }
+    }
+    private static var running: [NSRunningApplication] { NSRunningApplication.runningApplications(withBundleIdentifier: "org.qbittorrent.qBittorrent") }
+
     func start() {
         let old = library
         library = folder.map { Library(root: URL(fileURLWithPath: $0)) }
@@ -47,7 +68,7 @@ import TorrentSiummerCore
         prepare()
     }
     /// Da richiamare quando qBittorrent si chiude: solo allora si può cambiare la sua configurazione.
-    func prepare() { WebAPI.prepare(enabled: folder != nil || fileCheck) }
+    func prepare() { WebAPI.prepare(enabled: linkNeeded) }
     func qBittorrentStarted() { Task { [library] in await library?.qBittorrentStarted() } }
 
     func choose() {
@@ -69,14 +90,14 @@ import TorrentSiummerCore
 
     func refresh() async {
         guard link != .restarting else { return }
-        let running = !NSRunningApplication.runningApplications(withBundleIdentifier: "org.qbittorrent.qBittorrent").isEmpty
+        let running = !Self.running.isEmpty
         let now: Status
-        if folder == nil, !fileCheck { now = .off }
+        if !linkNeeded { now = .off }
         else if !running { now = .waiting }
         else if let api = WebAPI() { now = await api.works() ? .active : api.isOurs ? .waiting : .noAccess }
         else { now = .needsRestart }
         guard link != .restarting else { return }
-        link = folder == nil && !fileCheck ? .off : now   // può essere cambiata nel frattempo
+        link = linkNeeded ? now : .off   // può essere cambiata nel frattempo
         status = folder.map { FileManager.default.fileExists(atPath: $0) ? link : .folderMissing } ?? .off
     }
 }

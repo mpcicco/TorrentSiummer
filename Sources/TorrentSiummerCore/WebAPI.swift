@@ -5,7 +5,7 @@ import Foundation
 /// Risponde solo da questo Mac, con una password casuale. Si imposta a qBittorrent spento: da aperto riscriverebbe il file.
 public struct WebAPI: Sendable {
     struct Access: Codable, Equatable { var port: Int, password: String }
-    struct Torrent: Decodable, Sendable { var hash: String, name: String, content_path: String, state: String, magnet_uri: String?, added_on: Double?, infohash_v1: String?, save_path: String? }
+    struct Torrent: Decodable, Sendable { var hash: String, name: String, content_path: String, state: String, magnet_uri: String?, added_on: Double?, infohash_v1: String?, save_path: String?, completion_on: Double? }
     struct File: Decodable, Sendable { var index: Int, name: String, size: Int64 }
 
     static let user = "torrentsiummer"
@@ -107,6 +107,8 @@ public struct WebAPI: Sendable {
     func files(_ hash: String) async throws -> [File] { try JSONDecoder().decode([File].self, from: await call("torrents/files?hash=\(hash)")) }
     /// Non scarica questi file del torrent.
     func skip(_ hash: String, _ files: [Int]) async throws { _ = try await call("torrents/filePrio", ["hash": hash, "id": files.map(String.init).joined(separator: "|"), "priority": "0"]) }
+    /// Chiude qBittorrent, senza la richiesta di conferma che farebbe la sua finestra.
+    func shutdown() async throws { _ = try await call("app/shutdown", [:]) }
     public var isOurs: Bool { password != nil }
     public func works() async -> Bool { (try? await torrents()) != nil }
 }

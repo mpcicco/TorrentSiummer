@@ -68,6 +68,7 @@ final class Panel: NSPanel {
         }
         QBittorrent.restoreWindowState()
         cleaner.start()
+        Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [cleaner] _ in MainActor.assumeIsolated { cleaner.closeIfFinished() } }.tolerance = 2
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { [cleaner] n in
             let a = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
             if a?.executableURL?.lastPathComponent == "qbittorrent" { MainActor.assumeIsolated { cleaner.qBittorrentStarted() } }

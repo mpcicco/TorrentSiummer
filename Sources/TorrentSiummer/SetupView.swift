@@ -44,7 +44,7 @@ struct SetupView: View {
             }
             step(6, cleaner.link == .active, "Blocco dei falsi (facoltativo)", cleaner.checkText) {
                 HStack {
-                    if cleaner.folder == nil {
+                    if cleaner.folder == nil, !cleaner.autoClose {
                         if cleaner.link == .needsRestart { Button("Riavvia qBittorrent") { cleaner.restart() } }
                         if cleaner.link == .restarting { ProgressView().controlSize(.small) }
                         if !cleaner.fileCheck { Button("Attiva") { cleaner.fileCheck = true } }
@@ -52,6 +52,19 @@ struct SetupView: View {
                             Menu { Button("Disattiva") { cleaner.fileCheck = false } } label: { Image(systemName: "ellipsis") }
                                 .menuIndicator(.hidden).accessibilityLabel("Altre opzioni")
                         }
+                    }
+                }.fixedSize().disabled(cleaner.link == .restarting)
+            }
+            step(7, cleaner.autoClose && cleaner.link == .active, "Chiusura a fine download (facoltativo)", cleaner.closeText) {
+                HStack {
+                    if cleaner.autoClose, cleaner.folder == nil {
+                        if cleaner.link == .needsRestart { Button("Riavvia qBittorrent") { cleaner.restart() } }
+                        if cleaner.link == .restarting { ProgressView().controlSize(.small) }
+                    }
+                    if !cleaner.autoClose { Button("Attiva") { cleaner.autoClose = true } }
+                    else {
+                        Menu { Button("Disattiva") { cleaner.autoClose = false } } label: { Image(systemName: "ellipsis") }
+                            .menuIndicator(.hidden).accessibilityLabel("Altre opzioni")
                     }
                 }.fixedSize().disabled(cleaner.link == .restarting)
             }

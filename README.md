@@ -22,6 +22,7 @@ Basta scorrere cinquanta risultati per capire quale non è un falso, quanti seed
 - 🔔 **Ti avvisa.** Non è ancora uscito in buona qualità? Continua a controllare lui.
 - 🛡️ **Blocca i falsi.** Se nel torrent c'è un programma al posto del video, lo toglie.
 - 🧹 **Fa ordine.** Elimini un film dalla tua cartella e sparisce anche da qBittorrent.
+- 🏁 **Chiude quando ha finito.** Toglie da qBittorrent i download completati e, dopo l'ultimo, lo chiude.
 - 🤫 **Non disturba.** qBittorrent parte minimizzato e tu continui a fare altro.
 - ✨ **Si aggiorna con un clic.** Quando esce una versione nuova compare *Aggiorna*.
 
@@ -81,7 +82,8 @@ curl -fsSL https://raw.githubusercontent.com/mpcicco/TorrentSiummer/main/install
 | **Motore di ricerca** | In qBittorrent: menu *Visualizza → Motore di ricerca* (in inglese *View → Search Engine*). |
 | **Plugin di ricerca** | In qBittorrent, scheda *Ricerca*: *Estensioni ricerca…* in basso a destra, poi *Verifica aggiornamenti* (in inglese *Search plugins… → Check for updates*). Installa i plugin ufficiali. |
 | **Cartella di film e serie** | Facoltativo. Scegli la cartella dove tieni i download: quando elimini qualcosa da lì, viene tolto anche da qBittorrent. È anche la cartella che vedi in *Libera spazio*. Serve riavviare qBittorrent una volta. |
-| **Blocco dei falsi** | Facoltativo. Premi *Attiva* e riavvia qBittorrent una volta. Se hai scelto la cartella è già attivo. |
+| **Blocco dei falsi** | Facoltativo. Premi *Attiva* e riavvia qBittorrent una volta. Se hai scelto la cartella o la chiusura a fine download è già attivo. |
+| **Chiusura a fine download** | Facoltativo. Premi *Attiva*: i download finiti spariscono dall'elenco di qBittorrent e, dopo l'ultimo, qBittorrent si chiude. Può servire riavviarlo una volta. |
 
 </details>
 
@@ -148,8 +150,9 @@ Ti chiede conferma solo se i seed sono troppo pochi o se manca spazio sul disco:
 
 - **Parte al login**, perché la scorciatoia funzioni sempre. Si disattiva dal suo menu.
 - **Dati inviati:** il testo che scrivi va al catalogo pubblico [Cinemeta](https://v3-cinemeta.strem.io) per riconoscere il titolo, e poi ai siti dei tuoi plugin. Al catalogo arrivano anche i titoli dubbi letti nei nomi dei torrent trovati. I codici IMDb dei titoli suggeriti vanno a [Wikidata](https://www.wikidata.org) per avere i titoli tradotti. Una volta al giorno chiede a GitHub se c'è una versione nuova. Nient'altro: nessuna statistica.
-- **qBittorrent:** se lo avvia lui, imposta temporaneamente l'avvio minimizzato e rimette la tua scelta quando lo chiudi. Se scegli la cartella di film e serie o attivi il blocco dei falsi, attiva anche la sua interfaccia web, raggiungibile solo dal tuo Mac e con una password casuale; se la usi già, lascia le tue impostazioni.
+- **qBittorrent:** se lo avvia lui, imposta temporaneamente l'avvio minimizzato e rimette la tua scelta quando lo chiudi. Se scegli la cartella di film e serie o attivi il blocco dei falsi o la chiusura a fine download, attiva anche la sua interfaccia web, raggiungibile solo dal tuo Mac e con una password casuale; se la usi già, lascia le tue impostazioni.
 - **Titoli eliminati:** toglie il download dall'elenco di qBittorrent, senza mai cancellare file. Ignora ciò che sposti o rinomini e i dischi scollegati. Nome e magnet restano in `rimossi.json`, nella cartella dei dati.
+- **Chiusura a fine download:** vale per tutti i download, anche quelli aggiunti a mano. I file restano dove sono, ma tolti dall'elenco non vengono più condivisi. qBittorrent resta aperto se un download è ancora in corso o in errore, e se lo apri tu senza che finisca niente; quelli in pausa non contano.
 - **Pulizia:** ciò che elimini dall'elenco va sempre nel Cestino. Per svuotarlo passa dal Finder: la prima volta macOS ti chiede il permesso.
 - **Falsi:** toglie il torrent insieme a ciò che ha scaricato, ma solo se lo ha appena aggiunto TorrentSiummer.
 
@@ -166,7 +169,7 @@ swift test               # prove automatiche
 ./build.sh --installa    # e la installa
 ```
 
-Per pubblicare una versione basta un tag: `git tag v1.8.1 && git push --tags`. GitHub compila l'app e la aggiunge alle release: chi ha già l'app riceve l'avviso entro un giorno.
+Per pubblicare una versione basta un tag: `git tag v1.9.0 && git push --tags`. GitHub compila l'app e la aggiunge alle release: chi ha già l'app riceve l'avviso entro un giorno.
 
 </details>
 

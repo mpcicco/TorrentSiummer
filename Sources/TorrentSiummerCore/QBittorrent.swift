@@ -144,6 +144,11 @@ public enum QBittorrent {
 
     /// Passa i torrent all'istanza aperta (la apre in secondo piano se serve) e controlla che li abbia presi.
     public static func add(_ releases: [Release]) async throws {
+        await Finisher.shared.addingStarted()
+        do { try await deliver(releases) } catch { await Finisher.shared.addingEnded(); throw error }
+        await Finisher.shared.addingEnded()
+    }
+    private static func deliver(_ releases: [Release]) async throws {
         guard let app, let binary = Bundle(url: app)?.executableURL?.path else { throw Failure(text: "qBittorrent non è installato.") }
         let wasRunning = isRunning()
         if !wasRunning { try await launchHidden(app) }
