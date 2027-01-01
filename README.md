@@ -117,7 +117,7 @@ In *Libera spazio* **↑ ↓** scorrono e **Spazio** seleziona. Per eliminare se
 
 ## Come sceglie
 
-- **Qualità** (predefinita): 4K se c'è, altrimenti 1080p, con almeno 10 seed.
+- **Qualità** (predefinita): la versione che si vede meglio, con almeno 10 seed. Di solito è in 4K, ma guarda anche quanto è compressa: un 4K troppo leggero vale meno di un buon 1080p. Tra due che si vedono uguali prende quella che si scarica prima.
 - **Velocità**: il download più rapido, ma sempre almeno in 1080p e con 20 seed.
 - **Scarta** le versioni registrate al cinema, i falsi, i video troppo compressi e i formati che molte TV non leggono (AV1, 3D, dischi interi).
 - **Sottotitoli in italiano**: se li chiedi, contano più della risoluzione. Se nessun torrent li indica prende comunque il migliore e te lo dice: a volte ci sono anche se il nome non lo scrive.
@@ -125,7 +125,7 @@ In *Libera spazio* **↑ ↓** scorrono e **Spazio** seleziona. Per eliminare se
 - **Controlla cosa c'è dentro**: il nome può mentire, i file no. Appena qBittorrent ne conosce l'elenco, i file che non sono video, audio, sottotitoli, testi o immagini non vengono scaricati. Se il video manca, il torrent viene tolto, non verrà più proposto e puoi cercarne un altro. Vale solo per i download avviati da TorrentSiummer.
 - **Per le serie** preferisce la stagione completa. Passa ai singoli episodi solo se sono migliori o più veloci.
 
-Ti chiede conferma solo se i seed sono troppo pochi o se manca spazio sul disco: in quel caso, se c'è, propone una versione più leggera. Segue regole fisse scritte nel codice: non usa l'intelligenza artificiale.
+Ti chiede conferma solo se i seed sono troppo pochi o se manca spazio sul disco: in quel caso propone la migliore tra quelle che ci stanno, o la più veloce se hai scelto Velocità. Segue regole fisse scritte nel codice: non usa l'intelligenza artificiale.
 
 ## Se qualcosa non va
 
@@ -166,7 +166,7 @@ swift test               # prove automatiche
 ./build.sh --installa    # e la installa
 ```
 
-Per pubblicare una versione basta un tag: `git tag v1.8.0 && git push --tags`. GitHub compila l'app e la aggiunge alle release: chi ha già l'app riceve l'avviso entro un giorno.
+Per pubblicare una versione basta un tag: `git tag v1.8.1 && git push --tags`. GitHub compila l'app e la aggiunge alle release: chi ha già l'app riceve l'avviso entro un giorno.
 
 </details>
 

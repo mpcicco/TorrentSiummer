@@ -67,6 +67,54 @@ final class Tests: XCTestCase {
         if case .nothing = pick(film("Film", 2020), .speed).pickMovie([a[0]]) {} else { XCTFail() }
         XCTAssertEqual(names(Picker(title: film("Film", 2020), mode: .quality, language: nil, maxSize: 20_000_000_000).pickMovie(a)), ["Film 2020 2160p WEB-DL"])
     }
+    func testBestFittingFollowsTheMode() {
+        func fit(_ t: Title, _ w: Wanted, _ m: Mode, _ rs: [Release], _ gb: Double) -> [String]? {
+            let f = Finder.Found(request: Request(title: t, wanted: w, mode: m, language: nil), releases: rs)
+            guard case .found(let p) = f.outcome() else { return nil }
+            return f.bestFitting(Int64(gb * 1e9), insteadOf: p)?.releases.map(\.name)
+        }
+        let a = [r("Film 2020 1080p WEBRip", 3, 300), r("Film 2020 1080p WEB-DL", 16, 2000), r("Film 2020 1080p BluRay", 9, 40), r("Film 2020 2160p WEB-DL", 12, 30), r("Film 2020 2160p REMUX", 60, 500)]
+        XCTAssertEqual(fit(film("Film", 2020), .unspecified, .quality, a, 20), ["Film 2020 2160p WEB-DL"], "non il più veloce né il più pesante")
+        XCTAssertEqual(fit(film("Film", 2020), .unspecified, .quality, a, 10), ["Film 2020 1080p BluRay"])
+        XCTAssertEqual(fit(film("Film", 2020), .unspecified, .quality, a, 2), nil)
+        // In Velocità il più veloce (9 GB) non ci sta: il successivo più veloce, non il più bello.
+        let v = [r("Film 2020 1080p WEB-DL", 9, 500), r("Film 2020 1080p BluRay", 7.5, 30), r("Film 2020 1080p WEBRip", 5, 60)]
+        XCTAssertEqual(fit(film("Film", 2020), .unspecified, .speed, v, 8), ["Film 2020 1080p WEBRip"])
+        XCTAssertEqual(fit(film("Film", 2020), .unspecified, .quality, v + [r("Film 2020 2160p REMUX", 60)], 8), ["Film 2020 1080p BluRay"])
+        // Conta la qualità reale, non l'etichetta; ma i GB che non si notano non servono.
+        let big = r("Film 2020 2160p REMUX", 70, 500)
+        func one(_ rs: [Release], _ gb: Double) -> [String]? { fit(film("Film", 2020), .unspecified, .quality, rs + [big], gb) }
+        XCTAssertEqual(one([r("Film 2020 2160p BluRay x265", 4.5, 200), r("Film 2020 1080p BluRay x264", 11, 50)], 20), ["Film 2020 1080p BluRay x264"])
+        XCTAssertEqual(one([r("Film 2020 2160p BRRip HDR x265", 9, 73), r("Film 2020 2160p WEB-DL HDR", 28, 1200)], 40), ["Film 2020 2160p WEB-DL HDR"])
+        XCTAssertEqual(one([r("Film 2020 2160p WEB-DL", 24, 100), r("Film 2020 2160p WEB-DL x265", 39, 100)], 40), ["Film 2020 2160p WEB-DL"])
+        // Gli episodi in 4K non ci stanno, il pacchetto sì: pesa più della quota media per episodio.
+        let t = serie("The Bear"), uhd = (1...3).map { r("The.Bear.S02E0\($0).2160p.WEB-DL", 10, 80) }, low = (1...3).map { r("The.Bear.S02E0\($0).1080p.WEBRip", 1, 80) }
+        let pack = r("The.Bear.S02.1080p.BluRay", 14, 50)
+        XCTAssertEqual(fit(t, .seasons([2]), .quality, uhd + low + [pack], 20), [pack.name])
+        XCTAssertEqual(fit(t, .seasons([2]), .quality, uhd + low + [pack], 8), low.map(\.name))
+        let fast = r("The.Bear.S02.1080p.WEB-DL", 20, 900)
+        XCTAssertEqual(fit(t, .seasons([2]), .speed, uhd + [fast, pack], 18), [pack.name])
+        XCTAssertEqual(fit(t, .seasons([2]), .quality, uhd + low.dropLast(), 20), nil, "mai una versione incompleta")
+    }
+    func testQualityLooksBeyondTheLabel() {
+        let f = film("Film", 2020), small4K = r("Film 2020 2160p BluRay x265", 4.5, 200), good = r("Film 2020 1080p BluRay x264", 11, 50)
+        XCTAssertEqual(names(pick(f).pickMovie([small4K, good])), [good.name])
+        XCTAssertEqual(names(pick(f).pickMovie([small4K, good, r("Film 2020 2160p WEB-DL", 20, 12)])), ["Film 2020 2160p WEB-DL"])
+        // Gli episodi singoli battono il pacchetto solo se la differenza si nota.
+        let t = serie("The Bear"), pack = r("The.Bear.S02.2160p.WEB-DL", 15, 60)
+        func eps(_ q: String, _ gb: Double) -> [Release] { (1...3).map { r("The.Bear.S02E0\($0).\(q)", gb, 80) } }
+        XCTAssertEqual(names(pick(t).pickSeason([pack] + eps("2160p.WEB-DL", 5.5), 2)), [pack.name])
+        XCTAssertEqual(names(pick(t).pickSeason([pack] + eps("2160p.WEBRip", 1), 2)), [pack.name])
+    }
+    func testBestFittingIsFast() {
+        let t = serie("The Bear", Dictionary(uniqueKeysWithValues: (1...8).map { ($0, Array(1...10)) }))
+        var rs: [Release] = []
+        for s in 1...8 { for i in 0..<6 { rs.append(r("The.Bear.S0\(s).\(i % 2 == 0 ? 1080 : 2160)p.WEB-DL.G\(i)", 15 + Double(s * 7 + i), 60)) }
+            for e in 1...10 { for i in 0..<5 { rs.append(r("The.Bear.S0\(s)E\(e < 10 ? "0" : "")\(e).\(i % 2 == 0 ? 1080 : 2160)p.WEB-DL.G\(i)", 2 + Double(s * 50 + e * 5 + i) / 100, 60)) } } }
+        let f = Finder.Found(request: Request(title: t, wanted: .allSeasons, mode: .quality, language: nil), releases: rs), t0 = Date()
+        XCTAssertNotNil(f.bestFitting(450_000_000_000, insteadOf: Plan([])))
+        print("bestFitting: \(rs.count) release in \(Date().timeIntervalSince(t0)) s")
+    }
     func testCamAndFakes() {
         let t = film("Film", 2026, daysAgo: 10)
         func cam(_ a: [Release]) -> Bool { if case .onlyCam = pick(t).pickMovie(a) { return true }; return false }

@@ -196,15 +196,20 @@ struct Choice: Identifiable { let id = UUID(); let label: String; let run: @Main
     private func checkSpace(_ p: Plan, _ f: Finder.Found) {
         let free = QBittorrent.freeSpace()
         guard p.totalSize + QBittorrent.reserve > free else { return download(p, f.request) }
-        var c: [Choice] = []
-        // Con più torrent il limite per ciascuno è la quota media.
-        let cap = (free - QBittorrent.reserve) / Int64(max(1, p.releases.count))
-        if cap > 0, case .found(let small) = f.outcome(maxSize: cap), small.totalSize + QBittorrent.reserve <= free, small.releases.count >= p.releases.count || small.notes.isEmpty {
-            c.append(Choice(label: "Versione da \(formatSize(small.totalSize))") { self.download(small, f.request) })
+        phase = .searching("Cerco una versione che ci sta")
+        job = Task {
+            // Con tante stagioni i tentativi sono molti: non deve bloccare la finestra.
+            let fit = await Task.detached { f.bestFitting(free - QBittorrent.reserve, insteadOf: p) }.value
+            if Task.isCancelled { return }
+            var c: [Choice] = [], lines = describe(p) + ["Servono \(formatSize(p.totalSize)), ne hai liberi \(formatSize(free))."]
+            if let fit {
+                lines.append("La \(f.request.mode == .speed ? "più veloce" : "migliore") che ci sta: \(summary(.found(fit)))")
+                c.append(Choice(label: "Versione da \(formatSize(fit.totalSize))") { self.download(fit, f.request) })
+            }
+            c.append(Choice(label: "Annulla") { self.reset() })
+            c.append(Choice(label: "Scarica comunque") { self.download(p, f.request) })
+            show("externaldrive.badge.exclamationmark", .orange, "Spazio insufficiente", lines, c, alert: true)
         }
-        c.append(Choice(label: "Annulla") { self.reset() })
-        c.append(Choice(label: "Scarica comunque") { self.download(p, f.request) })
-        show("externaldrive.badge.exclamationmark", .orange, "Spazio insufficiente", describe(p) + ["Servono \(formatSize(p.totalSize)), ne hai liberi \(formatSize(free))."], c, alert: true)
     }
 
     private func download(_ p: Plan, _ r: Request) {

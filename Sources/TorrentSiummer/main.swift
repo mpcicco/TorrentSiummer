@@ -21,6 +21,11 @@ if let i = args.firstIndex(of: "--cerca"), i + 1 < args.count {
                 for r in p.releases { print("  \(r.name) | \(r.qualityLabel) | \(formatSize(r.size)) | \(r.seeds) seed | \(r.site)") }
                 (p.notes + [p.subsNote].compactMap { $0 }).forEach { print("  nota: \($0)") }
                 print("  totale \(formatSize(p.totalSize)), liberi \(formatSize(QBittorrent.freeSpace()))")
+                let budget = QBittorrent.freeSpace() - QBittorrent.reserve
+                if p.totalSize > budget {
+                    print("  SPAZIO INSUFFICIENTE, la \(mode == .speed ? "più veloce" : "migliore") che ci sta:")
+                    for r in f.bestFitting(budget, insteadOf: p)?.releases ?? [] { print("  \(r.name) | \(r.qualityLabel) | \(formatSize(r.size)) | \(r.seeds) seed") }
+                }
                 if args.contains("--scarica") { try await QBittorrent.add(p.releases); print("  aggiunto a qBittorrent") }
             case .onlyCam: print("SOLO CAM")
             case .nothing: print("NIENTE")

@@ -24,16 +24,21 @@ public enum FinderError: LocalizedError {
 }
 
 public enum Finder {
-    /// Le release trovate restano disponibili per ricalcolare la scelta (es. versione più leggera) senza cercare di nuovo.
+    /// Le release trovate restano disponibili per ricalcolare la scelta (es. se manca spazio) senza cercare di nuovo.
     public struct Found: Sendable { public var request: Request; public var releases: [Release]
-        public func outcome(maxSize: Int64? = nil) -> Outcome {
-            let p = Picker(title: request.title, mode: request.mode, language: request.language, subsIta: request.subsIta == true, maxSize: maxSize)
+        private var picker: Picker { Picker(title: request.title, mode: request.mode, language: request.language, subsIta: request.subsIta == true) }
+        private func choose(_ p: Picker, _ rs: [Release]) -> Outcome {
             switch request.wanted {
-            case .unspecified where !request.title.isSeries: return p.describeSubs(p.pickMovie(releases))
-            case .unspecified, .allSeasons: return p.describeSubs(p.pickSeasons(releases, request.title.seasons))
-            case .seasons(let s): return p.describeSubs(p.pickSeasons(releases, s))
-            case .episodes(let s, let e): return p.describeSubs(p.pickEpisodes(releases, season: s, e))
+            case .unspecified where !request.title.isSeries: return p.describeSubs(p.pickMovie(rs))
+            case .unspecified, .allSeasons: return p.describeSubs(p.pickSeasons(rs, request.title.seasons))
+            case .seasons(let s): return p.describeSubs(p.pickSeasons(rs, s))
+            case .episodes(let s, let e): return p.describeSubs(p.pickEpisodes(rs, season: s, e))
             }
+        }
+        public func outcome() -> Outcome { choose(picker, releases) }
+        /// Al posto di `p`, che non ci sta: la migliore che entra in `budget` secondo la modalità scelta.
+        public func bestFitting(_ budget: Int64, insteadOf p: Plan) -> Plan? {
+            picker.bestFitting(releases, budget: budget, missing: p.missing, choose: choose)
         }
     }
 
@@ -76,7 +81,7 @@ public enum Finder {
         for s in seasons {
             if let b = p.pack(r.releases, s...s, seeds: req.mode.minSeeds),
                !subs || b.subsIta == .declared,
-               req.mode == .quality ? (b.resolution >= 2160 && b.source >= .webdl) : b.seeds >= 100 { continue }
+               req.mode == .quality ? (b.resolution >= 2160 && b.source >= .webdl && p.score(b) >= 0.75) : b.seeds >= 100 { continue }
             extra += (t.episodes[s] ?? []).map { "\(base) s\(two(s))e\(two($0))" + lang }
         }
         if !extra.isEmpty, extra.count <= 60 { found.releases += await Engines.shared.search(extra, only: r.answered).releases }

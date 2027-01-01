@@ -6,6 +6,8 @@ public struct Plan: Sendable {
     /// Cosa si sa dei sottotitoli italiani, se sono stati chiesti.
     public var subsNote: String? = nil
     public var totalSize: Int64 { releases.reduce(0) { $0 + $1.size } }
+    /// Le note su ciò che non è stato trovato.
+    var missing: [String] { notes.filter { $0.hasPrefix("Episodi non trovati") || $0.hasPrefix("Non trovate") } }
     public init(_ r: [Release], notes: [String] = []) { releases = r; self.notes = notes }
 }
 
@@ -20,6 +22,8 @@ public enum Outcome: Sendable {
 public struct Picker: Sendable {
     public let title: Title, mode: Mode, language: String?, subsIta: Bool
     public var maxSize: Int64?
+    /// Le release sono già state confrontate col titolo: evita di rifarlo a ogni tentativo.
+    var matched = false
     let now: Date
     let matcher: Matcher
 
@@ -30,7 +34,7 @@ public struct Picker: Sendable {
 
     // MARK: Filtri
 
-    public func matches(_ r: Release) -> Bool { matcher.verdict(r) == .yes }
+    public func matches(_ r: Release) -> Bool { matched || matcher.verdict(r) == .yes }
 
     func languageOK(_ r: Release) -> Bool {
         let orig = title.originalLanguages
@@ -64,18 +68,45 @@ public struct Picker: Sendable {
 
     /// Se sono stati chiesti, i sottotitoli italiani vengono prima di tutto il resto.
     func subs(_ r: Release) -> Double { subsIta ? Double(r.subsIta.rawValue) : 0 }
-    func rank(_ r: Release) -> [Double] {
-        switch mode {
-        case .quality: return [subs(r), Double(r.resolution), Double(r.source.rawValue), r.hdr ? 1 : 0, Double(min(r.seeds, 200)), Double(r.size)]
-        case .speed: return [subs(r), -seconds(r)]
-        }
-    }
     /// Tempo relativo: oltre 150 seed la banda di casa conta più dello sciame.
     func seconds(_ r: Release) -> Double { Double(r.size) / Double(max(1, min(r.seeds, 150))) }
     func best(_ rs: [Release], seeds: Int) -> Release? {
-        rs.filter { $0.seeds >= seeds && (maxSize == nil || $0.size <= maxSize!) }.max { rank($0).lexicographicallyPrecedes(rank($1)) }
+        let ok = rs.filter { $0.seeds >= seeds && (maxSize == nil || $0.size <= maxSize!) }
+        // In Velocità la qualità non conta: a punteggio pari vince la più veloce.
+        return lightest(ok.map { (Plan([$0]), subs($0), mode == .speed ? 0 : score($0)) })?.releases.first
     }
 
+    /// Quanto si vede bene, da 0 a circa 1,1: un "4K" troppo compresso vale meno di un buon 1080p,
+    /// e oltre un certo bitrate i GB in più non si notano.
+    func score(_ r: Release) -> Double {
+        let mbps = Double(r.size) * 8 / 1e6 / (Double(title.runtime ?? (title.isSeries ? 30 : 90)) * 60 * Double(episodeCount(r)))
+        let bitrate = r.resolution >= 2160 ? 1 - exp(-mbps / 7.5) : 0.72 * (1 - exp(-mbps * (r.hevc ? 1.4 : 1) / 5))
+        let source: Double = switch r.source { case .remux: 0.04; case .bluray: 0.03; case .webdl: 0.02; default: 0 }
+        return bitrate + source + (r.hdr ? 0.05 : 0)
+    }
+    func episodeCount(_ r: Release) -> Int {
+        func count(_ s: some Sequence<Int>) -> Int { max(1, s.reduce(0) { $0 + (title.episodes[$1]?.count ?? 1) }) }
+        switch r.content {
+        case .episodes(_, let e): return e.count
+        case .seasons(let s): return count(s)
+        case .wholeSeries: return count(title.seasons)
+        case .none: return 1
+        }
+    }
+    /// Differenza di punteggio che non si nota guardando.
+    static let alike = 0.04
+    /// Tra le scelte che si vedono praticamente uguali alla migliore, quella che si scarica prima: lo spazio non va riempito per niente.
+    func lightest(_ c: [(plan: Plan, subs: Double, score: Double)]) -> Plan? {
+        guard let s = c.map(\.subs).max(), let top = c.filter({ $0.subs == s }).map(\.score).max() else { return nil }
+        func time(_ p: Plan) -> Double { p.releases.reduce(0) { $0 + seconds($1) } }
+        return c.filter { $0.subs == s && $0.score >= top - Self.alike }.min { time($0.plan) < time($1.plan) }?.plan
+    }
+
+    /// Tutti i torrent del gruppo si vedono meglio di quello unico, in modo che si noti.
+    private func nicer(_ many: [Release], than one: Release) -> Bool {
+        let s = many.map(subs).min() ?? 0
+        return s != subs(one) ? s > subs(one) : (many.map(score).min() ?? 0) > score(one) + Self.alike
+    }
     private func faster(_ many: [Release], than one: Release) -> Bool {
         let s = many.map(subs).min() ?? 0
         return s != subs(one) ? s > subs(one) : many.reduce(0) { $0 + seconds($1) } < seconds(one) * 0.7
@@ -94,6 +125,35 @@ public struct Picker: Sendable {
             return p
         }
         switch o { case .found(let p): return .found(add(p)); case .fewSeeds(let p): return .fewSeeds(add(p)); default: return o }
+    }
+
+    // MARK: Spazio limitato
+
+    /// La scelta migliore che sta in tutto in `budget`: la qualità più alta, o la più veloce se è stata chiesta la velocità. Lo spazio è solo un limite: non si cerca di riempirlo.
+    /// `choose` applica le regole di scelta a ciò che è stato chiesto; `missing` è ciò che mancava già nella scelta iniziale.
+    func bestFitting(_ all: [Release], budget: Int64, missing: [String], choose: (Picker, [Release]) -> Outcome) -> Plan? {
+        guard budget > 0 else { return nil }
+        var p = Picker(title: title, mode: mode, language: language, subsIta: subsIta, now: now)
+        let mine = all.filter { p.matches($0) }
+        p.matched = true
+        // Un gruppo troppo pesante (es. gli episodi in 4K) non deve nascondere un pacchetto che ci sta: si provano anche da soli.
+        let packs = mine.filter { if case .episodes = $0.content { return false }; return true }
+        let whole = packs.filter { if case .seasons(let s) = $0.content { return s.count > 1 }; return true }
+        // Per un film basta il limite totale; con più torrent conta la somma, quindi si prova ogni peso possibile per ciascuno.
+        let caps = title.isSeries ? Set(mine.map(\.size).filter { $0 <= budget }).sorted(by: >) : [budget]
+        var found: [(plan: Plan, subs: Double, score: Double)] = []
+        for pool in title.isSeries ? [mine, packs, whole] : [mine] {
+            for cap in caps {
+                p.maxSize = cap
+                guard case .found(let plan) = choose(p, pool), plan.totalSize <= budget, plan.missing.isEmpty || plan.missing == missing else { continue }
+                // In Velocità la qualità non conta: a punteggio pari vince la più veloce.
+                // Media pesata sugli episodi; per i sottotitoli conta il torrent messo peggio.
+                let weights = plan.releases.map { Double(p.episodeCount($0)) }
+                let total = zip(plan.releases, weights).reduce(0) { $0 + p.score($1.0) * $1.1 }
+                found.append((plan, plan.releases.map(p.subs).min() ?? 0, mode == .speed ? 0 : total / weights.reduce(0, +)))
+            }
+        }
+        return p.lightest(found)
     }
 
     // MARK: Film
@@ -123,11 +183,7 @@ public struct Picker: Sendable {
             guard let p else { return e }
             // Gli episodi singoli vincono solo se la stagione è intera e sono davvero migliori.
             guard let e, e.notes.isEmpty else { return Plan([p]) }
-            let better: Bool
-            if mode == .quality {
-                let w = e.releases.min { rank($0).prefix(3).lexicographicallyPrecedes(rank($1).prefix(3)) }!
-                better = rank(p).prefix(3).lexicographicallyPrecedes(rank(w).prefix(3))
-            } else { better = faster(e.releases, than: p) }
+            let better = mode == .quality ? nicer(e.releases, than: p) : faster(e.releases, than: p)
             return better ? Plan(e.releases, notes: ["Episodi singoli: \(e.releases.map(subs).min()! > subs(p) ? "sottotitoli migliori" : mode == .quality ? "qualità più alta" : "più veloci") del pacchetto"]) : Plan([p])
         }
         return combine(plan(mode.minSeeds), or: { plan(1) })
@@ -146,9 +202,7 @@ public struct Picker: Sendable {
             }
         }
         if let w = whole {
-            let singlesBetter = missing.isEmpty && !few && (mode == .quality
-                ? rank(w).prefix(3).lexicographicallyPrecedes(rank(total.releases.min { rank($0).prefix(3).lexicographicallyPrecedes(rank($1).prefix(3)) }!).prefix(3))
-                : faster(total.releases, than: w))
+            let singlesBetter = missing.isEmpty && !few && (mode == .quality ? nicer(total.releases, than: w) : faster(total.releases, than: w))
             if !singlesBetter { return .found(Plan([w])) }
         }
         if total.releases.isEmpty { return .nothing }

@@ -14,7 +14,7 @@ public struct Release: Sendable, Equatable {
     public var seeds: Int
     public let resolution: Int
     public let source: Source
-    public let hdr: Bool, isCam: Bool, isUnplayable: Bool, isDubbed: Bool, isMulti: Bool
+    public let hdr: Bool, hevc: Bool, isCam: Bool, isUnplayable: Bool, isDubbed: Bool, isMulti: Bool
     public let languages: Set<String>
     public let content: Content
     public let subsIta: Subs
@@ -42,6 +42,8 @@ public struct Release: Sendable, Equatable {
             : flat.has(rx(#"\b(blu ?ray|bd ?rip|br ?rip)\b"#)) ? .bluray
             : flat.has(rx(#"\b(hdtv|pdtv)\b"#)) ? .hdtv : .unknown
         hdr = flat.has(rx(#"\b(hdr|hdr10|hdr10plus|dv|dovi|dolby vision)\b"#))
+
+        hevc = flat.has(rx(#"\b(x ?265|h ?265|hevc)\b"#))
 
         // I marcatori contano solo dopo anno/stagione/risoluzione, così "Cam" (film) o "TS" nel titolo non ingannano.
         let tail = Self.technicalPart(flat)
